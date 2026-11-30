@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.27-3</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -5495,6 +5495,71 @@ document.querySelectorAll('[id^="share-menu-"]').forEach(m=>m.style.display='non
 document.addEventListener('click', function(e){
 if(!e.target.closest('[id^="share-menu-"]') && !e.target.closest('.btn-icon')) closeShareMenus();
 });
+// ── ÜYE FORMU PDF ── (html2canvas + jsPDF, ihtiyaç olunca yüklenir)
+let _pdfKutuphane=null;
+function pdfKutuphaneYukle(){
+if(_pdfKutuphane) return _pdfKutuphane;
+const yukle=src=>new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src=src; sc.onload=ok; sc.onerror=()=>no(new Error('PDF aracı yüklenemedi (internet?)')); document.head.appendChild(sc); });
+_pdfKutuphane=Promise.all([
+window.html2canvas?1:yukle('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+(window.jspdf&&window.jspdf.jsPDF)?1:yukle('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+]).catch(e=>{ _pdfKutuphane=null; throw e; });
+return _pdfKutuphane;
+}
+async function htmlToPdfBlob(html){
+await pdfKutuphaneYukle();
+const fr=document.createElement('iframe');
+fr.style.cssText='position:fixed;left:-12000px;top:0;width:792px;height:1123px;border:0';
+document.body.appendChild(fr);
+try{
+const d=fr.contentDocument; d.open(); d.write(html); d.close();
+await new Promise(r=>setTimeout(r,250));
+await Promise.all([...d.images].map(im=>im.complete?1:new Promise(r=>{ im.onload=im.onerror=r; })));
+const canvas=await window.html2canvas(d.body,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:792,logging:false});
+const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4',compress:true});
+const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight(), kenar=18;
+const iw=pw-2*kenar, pxPt=canvas.width/iw, sayfaPx=Math.floor((ph-2*kenar)*pxPt);
+for(let y=0,i=0;y<canvas.height;y+=sayfaPx,i++){
+const h=Math.min(sayfaPx,canvas.height-y); if(h<8) break;
+const c=document.createElement('canvas'); c.width=canvas.width; c.height=h;
+const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,h); cx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+if(i) pdf.addPage();
+pdf.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',kenar,kenar,iw,h/pxPt);
+}
+return pdf.output('blob');
+} finally { fr.remove(); }
+}
+function pdfIndir(file){
+const url=URL.createObjectURL(file); const a=document.createElement('a'); a.href=url; a.download=file.name; document.body.appendChild(a); a.click(); a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),8000);
+}
+async function pdfPaylas(file){
+try { await navigator.share({files:[file], title:file.name.replace(/_/g,' ').replace('.pdf','')}); return true; }
+catch(e){
+if(e && e.name==='AbortError') return true; // kullanıcı paylaşımı kapattı
+if(e && e.name==='NotAllowedError'){ // hazırlık uzun sürdüyse iOS ikinci dokunuş ister
+document.getElementById('pdf-hazir-overlay')?.remove();
+const o=document.createElement('div'); o.id='pdf-hazir-overlay';
+o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:flex-end;justify-content:center';
+o.innerHTML='<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));text-align:center"><div style="font-weight:800;font-size:16px;margin-bottom:6px">📄 PDF hazır</div><div style="font-size:13px;color:#64748b;margin-bottom:14px">'+file.name+'</div><button id="pdf-hazir-btn" style="width:100%;padding:14px;background:#16a34a;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700">📤 Paylaş (WhatsApp / E-posta)</button><button onclick="document.getElementById(\'pdf-hazir-overlay\').remove()" style="width:100%;margin-top:8px;padding:12px;background:#f1f5f9;border:none;border-radius:12px;font-size:14px;color:#64748b">İptal</button></div>';
+document.body.appendChild(o);
+document.getElementById('pdf-hazir-btn').onclick=async()=>{ o.remove(); try{ await navigator.share({files:[file]}); }catch(x){ if(!x||x.name!=='AbortError'){ pdfIndir(file); toast('Paylaşılamadı, PDF indirildi.','error'); } } };
+return true;
+}
+throw e;
+}
+}
+async function uyePdfIslem(html, dosyaAdi, channel){
+toast('📄 PDF hazırlanıyor...','success');
+let blob;
+try { blob=await htmlToPdfBlob(html); }
+catch(e){ console.error(e); toast('PDF oluşturulamadı: '+(e.message||e),'error'); return; }
+const file=new File([blob], dosyaAdi, {type:'application/pdf'});
+if(channel==='download'){ pdfIndir(file); toast('PDF indiriliyor...','success'); return; }
+if(navigator.canShare && navigator.canShare({files:[file]})){
+try { await pdfPaylas(file); } catch(e){ console.error(e); pdfIndir(file); toast('Paylaşılamadı, PDF indirildi.','error'); }
+} else { pdfIndir(file); toast('Bu cihaz dosya paylaşmayı desteklemiyor — PDF indirildi, oradan gönderebilirsiniz.','error'); }
+}
 function shareViaPDF(id, channel) {
 try {
 const m = S.members.find(x=>String(x.id)===String(id));
@@ -5674,25 +5739,8 @@ memberEvents.map(function(ev){ const t=S.trainers.find(function(x){return x.id==
 saglikHTML+kurallarHTML+imzaHTML+
 '<div class="footer"><span>🌿 NEW BREATH PILATES Üye Yönetim Sistemi</span><span>'+m.name+' '+m.surname+' · '+new Date().toLocaleDateString('tr-TR')+'</span></div>'+
 '</body></html>';
-const blob = new Blob([html], {type:'text/html;charset=utf-8'});
-const url = URL.createObjectURL(blob);
-const a = document.createElement('a');
-a.href = url;
-a.download = m.name+'_'+m.surname+'_NBP.html';
-a.click();
-setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
-if(channel === 'download') {
-toast('Dosya indiriliyor...','success');
-} else if(channel === 'whatsapp') {
-const phone = (m.phone||'').replace(/\D/g,'');
-const waPhone = phone.startsWith('0') ? '90'+phone.slice(1) : phone;
-const msg = encodeURIComponent('Merhaba '+m.name+' 👋\n\nNEW BREATH PILATES üye bilgi formunuz hazırlandı ve cihazınıza indirildi.\n\n📦 Paket: '+(m.package||'—')+'\n✅ Kalan Ders: '+remaining+'\n📅 Bitiş: '+endDate+'\n\n🌿 NEW BREATH PILATES');
-window.open('https://wa.me/'+(waPhone||'')+'?text='+msg, '_blank');
-} else {
-const subject = encodeURIComponent('NEW BREATH PILATES — '+m.name+' '+m.surname+' Üye Bilgi Formu');
-const body = encodeURIComponent('Merhaba '+m.name+',\n\nÜye bilgi formunuz ekte gönderilmektedir.\n\nPaket: '+(m.package||'—')+'\nKalan Ders: '+remaining+'\nBitiş: '+endDate+'\n\n🌿 NEW BREATH PILATES');
-window.open('mailto:'+(m.email||'')+'?subject='+subject+'&body='+body, '_blank');
-}
+// Gerçek PDF oluşturulur; WhatsApp/E-posta: telefonun paylaş ekranı PDF ekli açılır (yazılı mesaj yok)
+uyePdfIslem(html, (m.name+'_'+m.surname+'_NBP').replace(/\s+/g,'_')+'.pdf', channel);
 } catch(e) { toast('Hata oluştu.','error'); console.error(e); }
 }
 function sendWhatsApp(id, type) {
