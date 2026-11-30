@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-4</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-5</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -6477,6 +6477,51 @@ return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border
 </div>`;}).join('')}
 </div>`;
 }
+// ── PAKETLERİ ÖDEMELERE GÖRE DÜZELT ── (üyenin aktif paketi + paket geçmişi, gerçek ödemeler ve tamamlanmış derslerden yeniden kurulur)
+function paketPlaniHesapla(m){
+const ode=(S.payments||[]).filter(p=>String(p.memberId)===String(m.id)&&p.package&&p.date).sort((a,b)=>a.date>b.date?1:a.date<b.date?-1:(a.id||0)-(b.id||0));
+if(!ode.length) return null;
+const dersler=(S.events||[]).filter(e=>e.completed&&!e.bonus&&!MISAFIR_TURLERI.includes(e.type)&&(e.members||[]).some(x=>String(x)===String(m.id))).map(e=>e.date).sort();
+const plan=ode.map((p,i)=>{ const bas=p.date, son=ode[i+1]?ode[i+1].date:null;
+const used=dersler.filter(d=>(i===0||d>=bas)&&(!son||d<son)).length;
+return {package:p.package,start:bas,date:bas,used,total:pkgSessions(p.package),amount:p.amount||0,end:son||''}; });
+return plan;
+}
+function paketleriDuzeltOnizle(memberId){
+const m=S.members.find(x=>String(x.id)===String(memberId)); if(!m) return;
+const plan=paketPlaniHesapla(m);
+if(!plan){ toast('Bu üyenin ödeme kaydı yok.','error'); return; }
+const aktif=plan[plan.length-1], gecmis=plan.slice(0,-1).reverse();
+const satir=(p,ak)=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><div><b>${p.package}</b><div style="font-size:11px;color:var(--text3)">${gaTarih(p.start)}${p.end?' → '+gaTarih(p.end):''}</div></div><div style="text-align:right;font-weight:700">${p.used}/${p.total>=999?'∞':p.total} ders${ak?'<div style="font-size:10px;color:#059669">Aktif</div>':''}</div></div>`;
+document.getElementById('paket-duzelt-overlay')?.remove();
+const o=document.createElement('div'); o.id='paket-duzelt-overlay';
+o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10001;display:flex;align-items:flex-end;justify-content:center';
+o.innerHTML=`<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto">
+<div style="font-weight:800;font-size:16px;margin-bottom:4px">🔧 ${m.name} ${m.surname} · paketleri düzelt</div>
+<div style="font-size:12px;color:var(--text3);margin-bottom:10px">Paketler <b>ödeme kayıtlarına</b>, yapılan dersler <b>takvimde "Tamamlandı" işaretli derslere</b> göre yeniden kurulur (bonus dersler sayılmaz). Kaydetmeden önce kontrol edin:</div>
+<div style="font-size:11px;font-weight:700;color:var(--text3);margin:6px 0 2px">ŞU AN</div>
+<div style="font-size:13px;padding:6px 0;color:#b91c1c">${m.package||'—'} · ${m.start?gaTarih(m.start):'—'} · ${m.used||0}/${pkgSessions(m.package)>=999?'∞':pkgSessions(m.package)} ders · geçmişte ${(m.paketGecmisi||[]).length} paket</div>
+<div style="font-size:11px;font-weight:700;color:var(--text3);margin:10px 0 2px">DÜZELTİLMİŞ HALİ</div>
+${satir(aktif,true)}${gecmis.map(p=>satir(p,false)).join('')}
+<div style="display:flex;gap:8px;margin-top:14px"><button class="btn" style="flex:1" onclick="document.getElementById('paket-duzelt-overlay').remove()">Vazgeç</button>
+<button class="btn" style="flex:2;background:#059669;color:#fff;border-color:#059669" onclick="paketleriDuzeltUygula(${jsq(m.id)})">✓ Düzelt ve kaydet</button></div></div>`;
+document.body.appendChild(o);
+}
+function paketleriDuzeltUygula(memberId){
+const m=S.members.find(x=>String(x.id)===String(memberId)); if(!m) return;
+const plan=paketPlaniHesapla(m); if(!plan) return;
+const aktif=plan[plan.length-1];
+m.paketGecmisi=plan.slice(0,-1).map(p=>({package:p.package,start:p.start,date:p.date,end:p.end,used:p.used,total:p.total,amount:p.amount}));
+m.package=aktif.package; m.start=aktif.start; m.used=aktif.used;
+const oz=aktif.package.match(/Özel Paket \((\d+) Ders\)/); if(oz) m.ozelDers=parseInt(oz[1]);
+if(m.status!=='Ara Verdi/Ayrıldı') m.status = (aktif.total>0&&aktif.total<999&&aktif.used>=aktif.total)?'Dersleri Bitti':'Aktif';
+save();
+document.getElementById('paket-duzelt-overlay')?.remove();
+document.querySelectorAll('.modal-overlay.odeme-ozet, #odeme-ozet-overlay').forEach(x=>x.remove());
+toast('✓ Paketler düzeltildi: '+m.package+' · '+m.used+'/'+(aktif.total>=999?'∞':aktif.total),'success');
+if(typeof render==='function') try{ render(); }catch(e){}
+if(currentPage==='members') renderMembers(); else if(currentPage==='payments') renderPayments();
+}
 function uyeOdemeOzeti(memberId, e) {
 if(e) e.stopPropagation();
 if(!currentUser || currentUser.role!=='owner') return;
@@ -6510,6 +6555,7 @@ ${odemeler.length ? odemeler.map(p=>`<div style="display:flex;justify-content:sp
 <div style="min-width:0"><div style="font-size:13px;font-weight:600">${p.package||'—'}</div><div style="font-size:11px;color:var(--text3)">Başlangıç ${p.date?gaTarih(p.date):'—'}${p.method?' · '+p.method:''}${p.paidDate&&p.status==='odendi'&&p.paidDate!==p.date?' · ödendi '+gaTarih(p.paidDate):''}</div></div>
 <div style="text-align:right;flex-shrink:0"><div style="font-size:14px;font-weight:700;color:${odendiMi(p)?'#065f46':'#92400e'}">${tl(p.amount||0)}</div><div style="font-size:10px;font-weight:600;color:${odendiMi(p)?'#059669':'#b45309'}">${odendiMi(p)?'✓ Ödendi':p.status==='kismi'?'🟠 '+tlBicim(odemeKalan(p))+' kaldı':'⏳ Bekliyor'}</div></div>
 </div>`).join('') : '<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">Bu üyenin ödeme kaydı yok.</div>'}
+${odemeler.length?`<button class="btn" style="width:100%;margin-top:12px;font-size:12.5px" onclick="paketleriDuzeltOnizle(${jsq(memberId)})">🔧 Paket sayılarını ödemelere göre düzelt</button>`:''}
 </div>
 </div>`;
 document.body.appendChild(el);
@@ -6812,30 +6858,15 @@ if(payStatus==='bekliyor' && eskiP) d.tahsilatlar=undefined; }
 if(eid){
 const i=S.payments.findIndex(p=>p.id==eid);
 if(i>-1){ S.payments[i]={...S.payments[i],...d}; if(!S.payments[i].tahsilatlar||!S.payments[i].tahsilatlar.length) delete S.payments[i].tahsilatlar; }
-if(m) {
-if(m.package===pkg) {
-// Paket aynı — sadece tarihi güncelle, kullanılan ders sayısı korunur
-m.start=date;
-} else {
-// Paket değişti (örn. 15 Ders'ten 10 Ders'e düzenlendi) — mevcut aktif paketi geçmişe kaydet
-if(m.package && m.start) {
-if(!m.paketGecmisi) m.paketGecmisi = [];
-m.paketGecmisi.push({
-package: m.package,
-start: m.start,
-date: m.start,
-end: localDate(),
-used: m.used||0,
-total: pkgSessions(m.package),
-amount: findPackagePaymentAmount(mid, m.package, m.start)
-});
-}
-// Düzenlenen ödemedeki yeni paketi aktif yap
-m.package=pkg;
-m.start=date;
-m.used=0;
-m.status='Aktif';
-if(ozelDers>0) m.ozelDers=ozelDers;
+if(m && eskiP) {
+// Düzenleme YENİ paket alımı değildir: sadece bu ödemenin kendi paketi güncellenir
+const aktifti = m.package===eskiP.package && m.start===eskiP.date;
+if(aktifti) {
+if(m.package!==pkg){ m.package=pkg; if(ozelDers>0) m.ozelDers=ozelDers; }
+m.start=date; // kullanılan ders sayısı korunur
+} else if(m.paketGecmisi) {
+const h=m.paketGecmisi.find(x=>x.package===eskiP.package && (x.start||x.date)===eskiP.date);
+if(h){ h.package=pkg; h.start=date; h.date=date; h.total=pkgSessions(pkg); h.amount=d.amount; }
 }
 }
 } else {
