@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-3</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-4</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -562,6 +562,10 @@ font-size: 28px;
 <div class="form-group">
 <label class="form-label">Not</label>
 <textarea class="form-textarea" id="ev-note" rows="2" placeholder="Opsiyonel not..."></textarea>
+</div>
+<div class="form-group" id="ev-bonus-grup" style="display:flex;align-items:center;gap:8px">
+<input type="checkbox" id="ev-bonus" style="width:18px;height:18px;cursor:pointer">
+<label for="ev-bonus" style="font-size:13px;cursor:pointer;margin:0">🎁 Bonus ders (ücretsiz — ciro, prim ve paketten düşme yok)</label>
 </div>
 <div class="form-group" style="display:flex;align-items:center;gap:8px">
 <input type="checkbox" id="ev-olcum" style="width:18px;height:18px;cursor:pointer">
@@ -2064,8 +2068,8 @@ const m = S.members.find(x=>x.id===mid);
 const ad = m ? m.name+' '+m.surname : 'Silinmiş üye';
 const r = {saat:ev.startTime, egitmen:tr?tr.name:'—', uye:ad, paket:'', tutar:0, not:'', uyeSayisi:uyeler.length};
 if(!m) { r.not='Üye kaydı yok'; satirlar.push(r); return; }
-const p = getPaymentForEventDate(mid, ev.date);
-if(!p) { r.not='Ödeme kaydı yok → 0'; satirlar.push(r); return; }
+const p = (ev.bonus?null:getPaymentForEventDate(mid, ev.date));
+if(!p) { r.not=ev.bonus?'🎁 Bonus ders → 0':'Ödeme kaydı yok → 0'; satirlar.push(r); return; }
 const ders = getLessonsFromPayment(p)||1;
 r.paket = (p.package||'Özel')+' · ₺'+Number(p.amount||0).toLocaleString('tr-TR')+' ('+p.date+')';
 if(!ders || ders>=999) { r.not='Sınırsız paket → 0'; satirlar.push(r); return; }
@@ -2109,7 +2113,7 @@ const selDay = picker.value;
 const rev = S.events.filter(e=>e.date===selDay&&e.completed).reduce((total,ev)=>{
 return total+(ev.members||[]).reduce((sum,mid)=>{
 const m=S.members.find(x=>x.id===mid);if(!m)return sum;
-const p=getPaymentForEventDate(mid, ev.date);
+const p=(ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!p)return sum;
 const lessons=getLessonsFromPayment(p)||1;
 if(!lessons||lessons>=999)return sum;
@@ -2131,7 +2135,7 @@ const selMonth = picker.value;
 const rev = S.events.filter(e=>e.date&&e.date.startsWith(selMonth)&&e.completed).reduce((total,ev)=>{
 return total+(ev.members||[]).reduce((sum,mid)=>{
 const m=S.members.find(x=>x.id===mid);if(!m)return sum;
-const p=getPaymentForEventDate(mid, ev.date);
+const p=(ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!p)return sum;
 const lessons=getLessonsFromPayment(p)||1;
 if(!lessons||lessons>=999)return sum;
@@ -2685,7 +2689,7 @@ const thisWeekEvents = S.events.filter(e=>e.date>=thisWeekStart && e.date<=thisW
 const thisWeekTotal = thisWeekEvents.reduce((a,e)=>a+((e.members||[]).length||1), 0);
 const thisWeekRevEst = thisWeekEvents.reduce((total,ev)=>{
 return total+(ev.members||[]).reduce((sum,mid)=>{
-const p=getPaymentForEventDate(mid, ev.date);
+const p=(ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!p) return sum;
 const lessons=getLessonsFromPayment(p)||1;
 if(lessons>=999) return sum;
@@ -2712,7 +2716,7 @@ count: nextWeekEvents.filter(e=>e.trainerId===t.id).reduce((a,e)=>a+((e.members|
 // Tahmini ciro — planlı derslerin üye bazlı ders fiyatı toplamı
 const nextWeekRevEst = nextWeekEvents.reduce((total,ev)=>{
 return total+(ev.members||[]).reduce((sum,mid)=>{
-const p=getPaymentForEventDate(mid, ev.date);
+const p=(ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!p) return sum;
 const lessons=getLessonsFromPayment(p)||1;
 if(lessons>=999) return sum;
@@ -2741,7 +2745,7 @@ const hakedis = evs.reduce((total, ev) => {
 return total + (ev.members||[]).reduce((sum, mid) => {
 const m = S.members.find(x=>x.id===mid);
 if(!m) return sum;
-const pay = getPaymentForEventDate(mid, ev.date);
+const pay = (ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!pay) return sum;
 const lessons = getLessonsFromPayment(pay) || 1;
 if(!lessons || lessons >= 999) return sum;
@@ -2760,7 +2764,7 @@ let total = 0;
 evs.forEach(ev=>{
 (ev.members||[]).forEach(mid=>{
 const m=S.members.find(x=>x.id===mid);if(!m)return;
-const p=getPaymentForEventDate(mid, ev.date);
+const p=(ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!p)return;
 const lessons=getLessonsFromPayment(p)||1;
 if(!lessons||lessons>=999)return;
@@ -2783,7 +2787,7 @@ const monthLessonRev = S.events
 .reduce((total, ev)=>{
 return total + (ev.members||[]).reduce((sum, mid)=>{
 const m=S.members.find(x=>x.id===mid);if(!m)return sum;
-const p=getPaymentForEventDate(mid, ev.date);
+const p=(ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!p)return sum;
 const lessons=getLessonsFromPayment(p)||1;
 if(!lessons||lessons>=999)return sum;
@@ -2832,7 +2836,7 @@ const todayCompletedRev = S.events.filter(e=>e.date===todayStr&&e.completed).red
 return total + (ev.members||[]).reduce((sum, mid) => {
 const m = S.members.find(x=>x.id===mid);
 if(!m) return sum;
-const p = getPaymentForEventDate(mid, ev.date);
+const p = (ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!p) return sum;
 const lessons = getLessonsFromPayment(p) || 1;
 if(!lessons || lessons >= 999) return sum;
@@ -3352,7 +3356,7 @@ const isOwnEvent = currentUser.role !== 'trainer' || ev.trainerId === currentUse
 return `<div class="cal-event" style="top:${start}px;height:${height}px;background:${evBg};border-left-color:${evBorder};color:${evColor};left:${leftPct}%;width:${widthPct}%;right:auto;padding:3px 5px;position:absolute;${!isOwnEvent?'opacity:0.75;':''}${ozelCizgi}cursor:pointer" onclick="openEditEvent(${ev.id},event)">
 <div style="display:flex;justify-content:space-between;align-items:flex-start;height:100%;overflow:hidden">
 <div style="flex:1;min-width:0;overflow:hidden">
-<div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${egitmeniSilinmisMi(ev)?'⚠️ Eğitmen yok · ':''}${ozelRenk?ozelRenk.ikon:''}${ev.type}${isGecIptal?' ⏰':isCompleted?' ✓':isTeyit?' ❓':''}</div>
+<div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${egitmeniSilinmisMi(ev)?'⚠️ Eğitmen yok · ':''}${ozelRenk?ozelRenk.ikon:''}${ev.bonus?'🎁':''}${ev.type}${isGecIptal?' ⏰':isCompleted?' ✓':isTeyit?' ❓':''}</div>
 <div style="font-size:10px;opacity:0.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ev.startTime}${tr?' · '+tr.name.split(' ')[0]:''}</div>
 <div style="font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${memberNames}</div>
 </div>
@@ -3486,7 +3490,7 @@ const isOwnEvent = currentUser.role !== 'trainer' || ev.trainerId === currentUse
 return `<div class="cal-event" style="top:${start}px;height:${height}px;background:${evBg};border-left-color:${evBorder};color:${evColor};left:${leftPct}%;width:${widthPct}%;right:auto;padding:2px 3px;position:absolute;${!isOwnEvent?'opacity:0.75;':''}${ozelCizgi}cursor:pointer" onclick="openEditEvent(${ev.id},event)">
 <div style="display:flex;justify-content:space-between;align-items:flex-start;height:100%;overflow:hidden">
 <div style="flex:1;min-width:0;overflow:hidden">
-<div style="font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3">${egitmeniSilinmisMi(ev)?'⚠️ Eğitmen yok · ':''}${ozelRenk?ozelRenk.ikon:''}${ev.type}${isGecIptal?' ⏰':isCompleted?' ✓':isTeyit?' ❓':''}</div>
+<div style="font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3">${egitmeniSilinmisMi(ev)?'⚠️ Eğitmen yok · ':''}${ozelRenk?ozelRenk.ikon:''}${ev.bonus?'🎁':''}${ev.type}${isGecIptal?' ⏰':isCompleted?' ✓':isTeyit?' ❓':''}</div>
 <div style="font-size:8px;opacity:0.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3">${ev.startTime}</div>
 <div style="font-size:8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3">${memberNames}</div>
 </div>
@@ -3727,7 +3731,7 @@ return `<div class="month-cell ${cell.other?'other-month':''}" onclick="openNewE
 ${dayEvs.slice(0,3).map(ev=>{
 const tr=S.trainers.find(t=>t.id===ev.trainerId);
 const c=ozelTurRenk(ev.type)||(tr?tc(tr.color):(ev.trainerId?EGITMENSIZ_RENK:TC[1]));
-return `<div class="month-event" style="background:${c.bg};border-left-color:${c.border};color:${c.text}" onclick="openEditEvent(${ev.id},event)">${egitmeniSilinmisMi(ev)?'⚠️ ':''}${c.ikon||''}${ev.startTime} ${ev.type}</div>`;
+return `<div class="month-event" style="background:${c.bg};border-left-color:${c.border};color:${c.text}" onclick="openEditEvent(${ev.id},event)">${egitmeniSilinmisMi(ev)?'⚠️ ':''}${c.ikon||''}${ev.bonus?'🎁':''}${ev.startTime} ${ev.type}</div>`;
 }).join('')}
 ${dayEvs.length>3?`<div style="font-size:10px;color:var(--text3);margin-top:2px">+${dayEvs.length-3} daha</div>`:''}
 ${dayMat.map(md=>{
@@ -3944,6 +3948,7 @@ document.getElementById('ev-date').value=date||localDate();
 document.getElementById('ev-start').value=time;
 document.getElementById('ev-note').value='';
 document.getElementById('ev-olcum').checked=false;
+document.getElementById('ev-bonus').checked=false; document.getElementById('ev-bonus-grup').style.display=(currentUser&&currentUser.role==='owner')?'flex':'none';
 document.getElementById('ev-teyit').checked=false;
 document.getElementById('ev-capacity').value='1';
 evTypeSecenekHazirla(null);
@@ -4015,6 +4020,7 @@ document.getElementById('ev-capacity').value=ev.capacity||1;
 document.getElementById('ev-note').value=ev.note||'';
 document.getElementById('ev-guest-name').value=ev.guestName||'';
 document.getElementById('ev-olcum').checked=ev.olcumAlinacak||false;
+document.getElementById('ev-bonus').checked=!!ev.bonus; document.getElementById('ev-bonus-grup').style.display=(currentUser&&currentUser.role==='owner')?'flex':'none';
 document.getElementById('ev-teyit').checked=ev.teyitGerekli||false;
 toggleGuestField();
 populateEventTrainers(ev.trainerId);
@@ -4113,6 +4119,7 @@ const capacity=parseInt(document.getElementById('ev-capacity').value);
 const note=document.getElementById('ev-note').value;
 const guestName=document.getElementById('ev-guest-name')?.value||'';
 const olcumAlinacak=document.getElementById('ev-olcum')?.checked||false;
+const _bonusKutu=document.getElementById('ev-bonus'); const _sahip=currentUser&&currentUser.role==='owner';
 const teyitGerekli=document.getElementById('ev-teyit')?.checked||false;
 const specialCount=0;
 const singleDropCount=0;
@@ -4141,10 +4148,14 @@ if(editingEventId) {
 const i=S.events.findIndex(e=>e.id===editingEventId);
 if(i>-1) {
 oldTrainerIdForNotify = S.events[i].trainerId;
-S.events[i]={...S.events[i],type,trainerId,date,startTime,duration,capacity,note,guestName,olcumAlinacak,teyitGerekli,members:tempEventMembers,specialCount,singleDropCount};
+{ const eski=S.events[i]; const bonus=_sahip?!!(_bonusKutu&&_bonusKutu.checked):!!eski.bonus;
+// Tamamlanmış dersin bonus durumu değişirse üyelerin paket sayacı düzeltilir
+if(eski.completed && !!eski.bonus!==bonus){ (eski.members||[]).forEach(mid=>{ const m=S.members.find(x=>x.id===mid); if(!m) return; const per=findPackagePeriodForDate(m, eski.date); const d=bonus?-1:1;
+if(per.type==='history'&&m.paketGecmisi&&m.paketGecmisi[per.index]){ const hp=m.paketGecmisi[per.index]; hp.used=Math.max(0,(hp.used||0)+d); } else m.used=Math.max(0,(m.used||0)+d); }); }
+S.events[i]={...eski,type,trainerId,date,startTime,duration,capacity,note,guestName,olcumAlinacak,teyitGerekli,members:tempEventMembers,specialCount,singleDropCount,bonus}; if(!bonus) delete S.events[i].bonus; }
 }
 } else {
-S.events.push({id:yeniId(),type,trainerId,date,startTime,duration,capacity,note,guestName,olcumAlinacak,teyitGerekli,members:tempEventMembers,specialCount,singleDropCount,completed:false});
+S.events.push({id:yeniId(),type,trainerId,date,startTime,duration,capacity,note,guestName,olcumAlinacak,teyitGerekli,members:tempEventMembers,specialCount,singleDropCount,completed:false,...((_sahip&&_bonusKutu&&_bonusKutu.checked)?{bonus:true}:{})});
 }
 // Eğitmene bildirim: sadece işletme sahibi değişiklik yaptıysa gönder
 if(currentUser.role==='owner') {
@@ -4210,7 +4221,7 @@ const id = parseInt(editingEventId);
 const ev = S.events.find(e=>parseInt(e.id)===id);
 const confirmMsg = ev ? (ev.date+' '+ev.startTime+' · '+ev.type+' randevusunu silmek istediğinizden emin misiniz?') : 'Bu randevuyu silmek istediğinizden emin misiniz?';
 if(!confirm(confirmMsg)) return;
-if(ev && ev.completed) {
+if(ev && ev.completed && !ev.bonus) {
 (ev.members||[]).forEach(mid=>{
 const m=S.members.find(x=>x.id===mid);
 if(m) {
@@ -4612,6 +4623,7 @@ ${(()=>{const ub=uyelikBilgileri(m);return `<div style="background:#f0fdf8;borde
 <div><div style="font-size:9px;color:#6b7280;letter-spacing:0.3px">TOPLAM</div><div style="font-weight:700;color:#064e3b">${ub.paketSayisi} paket · ${ub.toplamDers} ders</div></div>
 ${ub.sonDers?`<div><div style="font-size:9px;color:#6b7280;letter-spacing:0.3px">SON DERS</div><div style="font-weight:700;color:#064e3b">${trTarih(ub.sonDers)}</div></div>`:''}
 ${ub.sistemeEklendi?`<div><div style="font-size:9px;color:#6b7280;letter-spacing:0.3px">SİSTEME EKLENDİ</div><div style="font-weight:700;color:#064e3b">${trTarih(ub.sistemeEklendi)}</div></div>`:''}
+${(()=>{const nb=(S.events||[]).filter(e=>e.bonus&&e.completed&&(e.members||[]).some(x=>String(x)===String(m.id))).length; return nb&&currentUser&&currentUser.role==='owner'?`<div style="grid-column:1/-1"><div style="font-size:9px;color:#6b7280;letter-spacing:0.3px">BONUS</div><div style="font-weight:700;color:#7c3aed">🎁 ${nb} bonus (ücretsiz) ders verildi</div></div>`:'';})()}
 ${currentUser&&currentUser.role==='owner'&&(S.payments||[]).some(p=>String(p.memberId)===String(m.id)&&p.status==='kismi'&&odemeKalan(p)>0)?`<div style="grid-column:1/-1"><div style="font-size:9px;color:#6b7280;letter-spacing:0.3px">BAKİYE</div><div style="font-weight:800;color:#c2410c">🟠 ${tlBicim((S.payments||[]).filter(p=>String(p.memberId)===String(m.id)&&p.status==='kismi').reduce((a,p)=>a+odemeKalan(p),0))} ödenmemiş bakiye</div></div>`:''}
 ${m.tebrik100&&m.tebrik100.durum==='gonderildi'&&currentUser&&currentUser.role==='owner'?`<div style="grid-column:1/-1"><div style="font-size:9px;color:#6b7280;letter-spacing:0.3px">KUTLAMA</div><div style="font-weight:700;color:#b45309">🎉 ${TEBRIK_ESIK}. ders tebriği gönderildi · ${gaTarih(m.tebrik100.tarih)}</div></div>`:''}
 </div>
@@ -7067,7 +7079,7 @@ if(!confirm('Bu dersi "Tamamlandı" durumundan çıkarmak istiyor musunuz? Üyel
 ev.completed = false;
 ev.gecIptal = false;
 (ev.members||[]).forEach(mid=>{
-const m=S.members.find(x=>x.id===mid);
+const m=ev.bonus?null:S.members.find(x=>x.id===mid);
 if(m) m.used=Math.max(0,(m.used||0)-1);
 });
 save();
@@ -7120,7 +7132,7 @@ ev.completed = true;
 ev.gecIptal = !!gecIptal;
 const finishedMembers = [];
 (ev.members||[]).forEach(mid=>{
-const m=S.members.find(x=>x.id===mid);
+const m=ev.bonus?null:S.members.find(x=>x.id===mid); // 🎁 bonus ders paketten düşmez
 if(m) {
 // Ders hangi pakete ait? (dersin tarihine göre — aktif paket mi, geçmiş bir paket mi)
 const period = findPackagePeriodForDate(m, ev.date);
@@ -7220,7 +7232,7 @@ evs.forEach(ev => {
 const m = S.members.find(x=>x.id===mid);
 if(!m) return;
 const type = getPkgType(m.package);
-const perLesson = getPerLessonPrice(mid, ev.date);
+const perLesson = ev.bonus ? 0 : getPerLessonPrice(mid, ev.date);
 const earned = Math.round(perLesson * pct * 100) / 100;
 total += earned;
 detail.push({date:ev.date, time:ev.startTime, lessonType:ev.type, member:m.name+' '+m.surname, pkgType:type, pct:trainer?.pct||0, perLesson:Math.round(perLesson*100)/100, earned});
@@ -7298,7 +7310,7 @@ const ayDersGelir = S.events
 .reduce((total,ev)=>{
 return total+(ev.members||[]).reduce((sum,mid)=>{
 const m=S.members.find(x=>x.id===mid);if(!m)return sum;
-const p=getPaymentForEventDate(mid, ev.date);
+const p=(ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!p)return sum;
 const lessons=getLessonsFromPayment(p)||1;
 if(!lessons||lessons>=999)return sum;
@@ -7540,7 +7552,7 @@ const tm = localDate().slice(0,7);
 const monthLessonRev = S.events.filter(e=>e.date&&e.date.startsWith(tm)&&e.completed).reduce((total,ev)=>{
 return total+(ev.members||[]).reduce((sum,mid)=>{
 const m=S.members.find(x=>x.id===mid);if(!m)return sum;
-const p=getPaymentForEventDate(mid, ev.date);
+const p=(ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!p)return sum;
 const lessons=getLessonsFromPayment(p)||1;
 if(!lessons||lessons>=999)return sum;
@@ -7707,7 +7719,7 @@ const ayGelir = S.events.filter(e=>e.date&&e.date.startsWith(selAy||tm)&&e.compl
 .reduce((total,ev)=>{
 return total+(ev.members||[]).reduce((sum,mid)=>{
 const m=S.members.find(x=>x.id===mid);if(!m)return sum;
-const p=getPaymentForEventDate(mid, ev.date);
+const p=(ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!p)return sum;
 const lessons=getLessonsFromPayment(p)||1;
 if(!lessons||lessons>=999)return sum;
@@ -7721,7 +7733,7 @@ const pct=(t.pct||0)/100;
 return total+evs.reduce((sum,ev)=>{
 return sum+(ev.members||[]).reduce((msum,mid)=>{
 const m=S.members.find(x=>x.id===mid);if(!m)return msum;
-const p=getPaymentForEventDate(mid, ev.date);
+const p=(ev.bonus?null:getPaymentForEventDate(mid, ev.date));
 if(!p)return msum;
 const lessons=getLessonsFromPayment(p)||1;
 if(!lessons||lessons>=999)return msum;
