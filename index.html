@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-2</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-3</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -5504,20 +5504,58 @@ return _pdfKutuphane;
 async function htmlToPdfBlob(html){
 await pdfKutuphaneYukle();
 const fr=document.createElement('iframe');
-fr.style.cssText='position:fixed;left:-12000px;top:0;width:792px;height:1123px;border:0';
+fr.style.cssText='position:fixed;left:-12000px;top:0;width:760px;height:1123px;border:0';
 document.body.appendChild(fr);
 try{
 const d=fr.contentDocument; d.open(); d.write(html); d.close();
+// Ölçüm ve çizim aynı genişlikte olsun (telefonun ekran genişliği karışmasın)
+const _st=d.createElement('style'); _st.textContent='html,body{width:760px!important;max-width:none!important;min-width:760px!important}html{overflow:visible!important}'; d.head.appendChild(_st);
 await new Promise(r=>setTimeout(r,250));
 await Promise.all([...d.images].map(im=>im.complete?1:new Promise(r=>{ im.onload=im.onerror=r; })));
-const canvas=await window.html2canvas(d.body,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:792,logging:false});
+// Akıllı sayfa bölme: satır, madde, başlık, imza kutusu gibi parçalar ortadan kesilmez
+const body=d.body, govdeUst=body.getBoundingClientRect().top;
 const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4',compress:true});
 const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight(), kenar=18;
-const iw=pw-2*kenar, pxPt=canvas.width/iw, sayfaPx=Math.floor((ph-2*kenar)*pxPt);
-for(let y=0,i=0;y<canvas.height;y+=sayfaPx,i++){
-const h=Math.min(sayfaPx,canvas.height-y); if(h<8) break;
+const iw=pw-2*kenar;
+const _gr=body.getBoundingClientRect(); const cssGen=_gr.width||792, toplamH=Math.ceil(Math.max(_gr.height, body.scrollHeight));
+const sayfaCss=Math.floor((ph-2*kenar)*cssGen/iw); // bir sayfaya sığan yükseklik (css px)
+const kutu=el=>{ const r=el.getBoundingClientRect(); return {ust:r.top-govdeUst, alt:r.bottom-govdeUst, h:r.height}; };
+const hepsi=[...body.querySelectorAll('*')].filter(el=>{ const st=d.defaultView.getComputedStyle(el); return st.display!=='inline' && st.display!=='none'; });
+// Bölünmemesi gereken parçalar: sayfanın %40'ından kısa bloklar (satırlar, maddeler, kutular, imza)
+const bolunmez=hepsi.map(kutu).filter(k=>k.h>0 && k.h<sayfaCss*0.4);
+// Başlıklar sayfanın en altında yalnız kalmasın
+const basliklar=[...body.querySelectorAll('.sec-title,h1,h2,h3,p,div')].filter(el=>{
+if(el.matches('.sec-title,h1,h2,h3')) return true;
+// Kalın, kısa ve arkasından içerik gelen satırlar da başlık sayılır (ör. "Paket İptali ve İade")
+const st=d.defaultView.getComputedStyle(el); const yazi=(el.textContent||'').trim();
+return parseInt(st.fontWeight)>=600 && yazi.length>0 && yazi.length<60 && el.children.length===0 && !!el.nextElementSibling;
+}).map(kutu);
+const adaylar=[...new Set(hepsi.map(el=>Math.round(kutu(el).ust)).concat(hepsi.map(el=>Math.round(kutu(el).alt))))].filter(y=>y>0).sort((a,b)=>a-b);
+const kesilirMi=y=>bolunmez.some(k=>k.ust<y-1 && k.alt>y+1);
+const kesimler=[0];
+while(toplamH-kesimler[kesimler.length-1]>sayfaCss){
+const bas=kesimler[kesimler.length-1], sinir=bas+sayfaCss;
+let y=null;
+for(let i=adaylar.length-1;i>=0;i--){ const a=adaylar[i]; if(a>sinir) continue; if(a<=bas+sayfaCss*0.5) break; if(!kesilirMi(a)){ y=a; break; } }
+if(y===null) y=sinir; // çok uzun tek parça: mecburen kes
+const yalnizBaslik=basliklar.find(b=>b.ust<y && b.ust>y-110 && b.ust>bas+sayfaCss*0.5);
+if(yalnizBaslik) y=Math.floor(yalnizBaslik.ust)-4;
+kesimler.push(y);
+}
+// Son sayfada sadece alt bilgi (footer) yalnız kalmasın: son bölümü de onunla birlikte yeni sayfaya al
+if(kesimler.length>1 && toplamH-kesimler[kesimler.length-1]<160){
+const onceki=kesimler[kesimler.length-2], cocuklar=[...body.children].map(kutu).filter(k=>k.h>0);
+const sonBolum=cocuklar.filter(k=>k.ust>onceki+sayfaCss*0.3 && toplamH-k.ust<=sayfaCss).sort((a,b)=>a.ust-b.ust)[0];
+if(sonBolum) kesimler[kesimler.length-1]=Math.floor(sonBolum.ust)-4;
+}
+kesimler.push(toplamH);
+const olcek=2;
+const canvas=await window.html2canvas(body,{scale:olcek,backgroundColor:'#ffffff',useCORS:true,windowWidth:760,width:Math.ceil(cssGen),height:toplamH,logging:false});
+const pxPt=canvas.width/iw;
+for(let i=0;i<kesimler.length-1;i++){
+const y0=Math.round(kesimler[i]*olcek), y1=Math.min(canvas.height,Math.round(kesimler[i+1]*olcek)), h=y1-y0; if(h<8) continue;
 const c=document.createElement('canvas'); c.width=canvas.width; c.height=h;
-const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,h); cx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,h); cx.drawImage(canvas,0,y0,canvas.width,h,0,0,canvas.width,h);
 if(i) pdf.addPage();
 pdf.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',kenar,kenar,iw,h/pxPt);
 }
