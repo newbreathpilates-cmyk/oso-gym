@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-6</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-7</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -1098,10 +1098,10 @@ Yukarıdaki üyelik kurallarını okudum ve kabul ediyorum.
 <div class="form-group"><label class="form-label">Tutar (₺)</label><input type="number" class="form-input" id="p-amount" placeholder="0"></div>
 </div>
 <div class="form-group"><label class="form-label">Paket Başlangıç Tarihi</label><input type="date" class="form-input" id="p-date" style="width:100%"></div>
-<div class="form-group"><label class="form-label">Yöntem</label>
+<div class="form-group" id="p-yontem-grup"><label class="form-label">Yöntem</label>
 <select class="form-select" id="p-method" style="width:100%"><option>Nakit</option><option>Kredi Kartı</option><option>Havale/EFT</option></select>
 </div>
-<div class="form-group"><label class="form-label">Ödeme Durumu</label>
+<div class="form-group" id="p-durum-grup"><label class="form-label">Ödeme Durumu</label>
 <select class="form-select" id="p-status" style="width:100%" onchange="kismiAlanGoster()">
 <option value="odendi">✅ Ödendi</option>
 <option value="kismi">🟠 Kısmi ödeme (bir kısmı alındı)</option>
@@ -6726,6 +6726,9 @@ const sec = document.getElementById('ozel-paket-section');
 const ucretsiz = pkg==='Ücretsiz Ders';
 if(sec) sec.style.display = (pkg==='Özel Paket'||ucretsiz) ? '' : 'none';
 const bas=document.getElementById('ozel-paket-baslik'); if(bas) bas.textContent = ucretsiz ? '🎁 Ücretsiz Ders — Seans Sayısı (ciroya ve prime yazılmaz)' : 'Özel Paket — Ders Sayısı';
+// Ücretsiz derste yöntem ve ödeme durumu sorulmaz
+['p-yontem-grup','p-durum-grup'].forEach(id=>{ const g=document.getElementById(id); if(g) g.style.display = ucretsiz ? 'none' : ''; });
+if(ucretsiz){ const st=document.getElementById('p-status'); if(st){ st.value='odendi'; if(typeof kismiAlanGoster==='function') kismiAlanGoster(); } }
 const tut=document.getElementById('p-amount'); if(tut){ if(ucretsiz){ tut.value='0'; tut.readOnly=true; tut.style.background='#f3f4f6'; } else if(tut.readOnly){ tut.readOnly=false; tut.style.background=''; } }
 if(pkg==='Özel Paket'||ucretsiz) {
 document.getElementById('ozel-ders-count').value = '1';
