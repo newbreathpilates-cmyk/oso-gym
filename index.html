@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-7</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-8</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -3140,7 +3140,7 @@ return `<div ${pdIndex>=PD_LIMIT?'class="pd-extra" ':''}style="display:${pdIndex
 <div class="avatar" style="background:${abg(m.name)};color:${atcl(m.name)}">${ini(m.name,m.surname)}</div>
 <div>
 <div style="font-weight:500;font-size:13px">${m.name} ${m.surname}</div>
-<div style="font-size:10px;color:var(--text3)">${m.package} · ${dateInfo}</div>
+<div style="font-size:10px;color:var(--text3)">${pkgGoster(m.package)} · ${dateInfo}</div>
 <div style="font-size:10px;font-weight:600;color:${statusColor}">${dot} ${statusText}</div>
 </div>
 </div>
@@ -3779,8 +3779,8 @@ const isFinished = m.status==='Süresi Doldu' || m.status==='Dersleri Bitti' || 
 const disabled = noPackage || m.status==='Ara Verdi/Ayrıldı' || (remaining <= 0 && !tempEventMembers.includes(m.id));
 let label;
 if(noPackage) label = m.name+' '+m.surname+' — Paket yok';
-else if(total===999) label = m.name+' '+m.surname+' · '+m.package;
-else label = m.name+' '+m.surname+' · '+m.package+' · '+remaining+' ders kaldı'+(isFinished?' ⚠️ '+m.status:'');
+else if(total===999) label = m.name+' '+m.surname+' · '+pkgGoster(m.package);
+else label = m.name+' '+m.surname+' · '+pkgGoster(m.package)+' · '+remaining+' ders kaldı'+(isFinished?' ⚠️ '+m.status:'');
 return '<option value="'+m.id+'"'+(disabled?' disabled style="color:#b91c1c"':isFinished?' style="color:#d97706"':'')+'>'+label+(disabled&&noPackage?' ❌':'')+(disabled&&!noPackage?' — DOLU':'')+'</option>';
 }).join('');
 sel.innerHTML='<option value="">— Üye seçin —</option>'+options;
@@ -4342,7 +4342,7 @@ const remBadge = (m.status==='Süresi Doldu'&&remaining>0) ? `<span style="color
 return `<tr onclick="openMemberView(${m.id})" style="cursor:pointer">
 <td><div class="flex items-center gap-8"><div class="avatar" style="background:${abg(m.name)};color:${atcl(m.name)}">${ini(m.name,m.surname)}</div><div><div style="font-weight:600">${m.name} ${m.surname}</div><div style="font-size:10px;color:var(--text3)">${m.email||''}</div></div></div></td>
 <td>${m.phone}</td>
-<td style="font-size:12px">${pkg?`${pkg} ${remBadge}`:'<span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600">Paket Yok</span>'}</td>
+<td style="font-size:12px">${pkg?`${pkgGoster(pkg)} ${remBadge}`:'<span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600">Paket Yok</span>'}</td>
 <td style="font-size:12px">${!pkg?'<span style="color:#b91c1c;font-size:11px">—</span>':t===0?'<span style="color:var(--text3)">—</span>':t===999?u+' ders':u+'/'+t}${t>0&&t<999?'<div class="progress-bar" style="width:60px"><div class="progress-fill '+cls+'" style="width:'+pct+'%"></div></div>':''}</td>
 <td style="font-size:12px">${endDate}</td>
 <td><span class="badge ${m.status==='Aktif'?'badge-active':m.status==='Süresi Doldu'||m.status==='Dersleri Bitti'||m.status==='Ara Verdi/Ayrıldı'?'badge-expired':'badge-paused'}">${m.status||'Aktif'}</span></td>
@@ -4370,7 +4370,7 @@ const remColor = remaining===null?'var(--text)':remaining===0?'#b91c1c':remainin
 const memberEndDate = m.start&&m.package ? getEnd(m) : '—';
 const memberDaysLeft = m.start&&m.package ? daysLeft(m) : 0;
 const remBadgeMobile = (m.status==='Süresi Doldu'&&remaining>0) ? `<span style="color:#b91c1c;font-weight:700;font-size:13px">(Süresi geçti: ${remaining})</span>` : `<span style="color:${remColor};font-weight:700;font-size:13px">/${remaining!==null?remaining:'∞'}</span>`;
-const pkgText = pkg ? `${pkg} ${remBadgeMobile}` : '<span style="background:#fee2e2;color:#b91c1c;padding:2px 6px;border-radius:8px;font-size:11px;font-weight:600">Paket Yok</span>';
+const pkgText = pkg ? `${pkgGoster(pkg)} ${remBadgeMobile}` : '<span style="background:#fee2e2;color:#b91c1c;padding:2px 6px;border-radius:8px;font-size:11px;font-weight:600">Paket Yok</span>';
 return `<div style="padding:12px;border-bottom:1px solid var(--border);cursor:pointer" onclick="openMemberView(${m.id})">
 <div style="display:flex;align-items:center;justify-content:space-between">
 <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
@@ -4508,6 +4508,8 @@ return { ilkKayit, ilkDers, sonDers, toplamDers: dersler.length, paketSayisi, su
 // Elle yazılan tarihi YYYY-AA-GG'ye çevirir: 05092001, 05.09.2001, 5/9/2001, 2001-09-05 → 2001-09-05 (geçersizse '')
 // onclick="..." içine güvenli metin parametresi: 'abc' (tırnak ve özel karakterler kaçışlı)
 function jsq(v){ return "'"+String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/</g,'\\x3c')+"'"; }
+// "Ücretsiz Ders" adı sadece işletme sahibine görünür; eğitmenlere ve üyeye giden belgelerde "Özel Paket" yazar
+function pkgGoster(pk, herZaman){ pk=String(pk||''); if(/^Ücretsiz Ders/.test(pk) && (herZaman || !(currentUser&&currentUser.role==='owner'))) return pk.replace(/^Ücretsiz Ders/,'Özel Paket'); return pk; }
 function tarihNormalize(v){
 v=String(v||'').trim(); if(!v) return '';
 let g,a,y,m;
@@ -4607,7 +4609,7 @@ el.innerHTML = `
 </div>
 <div class="modal-body" style="padding:14px">
 ${pkg?`<div style="background:#eff6ff;border-radius:10px;padding:12px;margin-bottom:12px">
-<div style="font-size:12px;color:#1e3a8a;font-weight:700;margin-bottom:6px">📦 ${pkg}</div>
+<div style="font-size:12px;color:#1e3a8a;font-weight:700;margin-bottom:6px">📦 ${pkgGoster(pkg)}</div>
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center">
 <div><div style="font-size:20px;font-weight:800;color:#2563EB">${t===999?'∞':t}</div><div style="font-size:9px;color:#6b7280">TOPLAM</div></div>
 <div><div style="font-size:20px;font-weight:800;color:#2563EB">${u}</div><div style="font-size:9px;color:#6b7280">YAPILAN</div></div>
@@ -4881,7 +4883,7 @@ durum = p.aktif
 const bitis = p.end || (m&&m.package===p.package&&m.start===p.start ? getEnd(m) : '—');
 return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #dbeafe;font-size:12px">'+
 '<div style="flex:1">'+
-'<div style="font-weight:600;color:#1e3a8a">'+p.package+'</div>'+
+'<div style="font-weight:600;color:#1e3a8a">'+pkgGoster(p.package)+'</div>'+
 '<div style="font-size:10px;color:#6b7280;margin-top:2px">'+p.start+' → '+(p.aktif||p.isCurrent?bitis:p.end)+'</div>'+
 '</div>'+
 '<div style="text-align:right;display:flex;align-items:center;gap:8px">'+
@@ -5712,7 +5714,7 @@ const html = '<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta n
 '</div>'+
 // PAKET
 '<div class="section" style="background:#eff6ff;border-color:#bfdbfe">'+
-'<div class="sec-title" style="color:#1e3a8a">📦 '+(m.package||'Paket tanımlanmamış')+'</div>'+
+'<div class="sec-title" style="color:#1e3a8a">📦 '+(pkgGoster(m.package,true)||'Paket tanımlanmamış')+'</div>'+
 '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+
 '<div style="background:#eff6ff;padding:12px;border-radius:6px;text-align:center"><div style="font-size:40px;font-weight:900;color:#2563EB">'+(total===999?'∞':total||'—')+'</div><div style="font-size:20px;font-weight:700;color:#374151;text-transform:uppercase;margin-top:4px">Toplam</div></div>'+
 '<div style="background:#eff6ff;padding:12px;border-radius:6px;text-align:center"><div style="font-size:40px;font-weight:900;color:#2563EB">'+used+'</div><div style="font-size:20px;font-weight:700;color:#374151;text-transform:uppercase;margin-top:4px">Yapılan</div></div>'+
@@ -5742,7 +5744,7 @@ return '<div style="margin-bottom:12px;padding:14px 16px;background:#dc2626;bord
 '<table><thead><tr><th>Paket</th><th>Başlangıç</th><th>Bitiş</th><th>Yapılan</th></tr></thead><tbody>'+
 [...m.paketGecmisi].sort(function(a,b){return b.start>a.start?1:-1;}).map(function(p){
 const tot = p.total===999?'∞':p.total||'—';
-return '<tr><td style="font-weight:600">'+p.package+'</td><td>'+p.start+'</td><td>'+(p.end||'—')+'</td><td>'+p.used+'/'+tot+'</td></tr>';
+return '<tr><td style="font-weight:600">'+pkgGoster(p.package,true)+'</td><td>'+p.start+'</td><td>'+(p.end||'—')+'</td><td>'+p.used+'/'+tot+'</td></tr>';
 }).join('')+
 '</tbody></table></div>':'')+
 // ÖLÇÜM GEÇMİŞİ
@@ -5801,7 +5803,7 @@ const remaining = total>0&&total<999 ? total-used : '—';
 const endDate = m.package&&m.start ? getEnd(m) : '—';
 let msg = '';
 if(type==='member') {
-msg = `Merhaba ${m.name} 👋\n\n*NEW BREATH PILATES — Üye Bilgileriniz*\n\n📦 Paket: ${m.package||'Tanımlanmamış'}\n✅ Kalan Ders: ${remaining}\n📅 Paket Bitiş: ${endDate}\n\nDaha fazla bilgi için bize ulaşabilirsiniz.`;
+msg = `Merhaba ${m.name} 👋\n\n*NEW BREATH PILATES — Üye Bilgileriniz*\n\n📦 Paket: ${pkgGoster(m.package,true)||'Tanımlanmamış'}\n✅ Kalan Ders: ${remaining}\n📅 Paket Bitiş: ${endDate}\n\nDaha fazla bilgi için bize ulaşabilirsiniz.`;
 }
 const encodedMsg = encodeURIComponent(msg);
 const waPhone = phone.startsWith('0') ? '90'+phone.slice(1) : phone;
@@ -5816,7 +5818,7 @@ const remaining = total>0&&total<999 ? total-used : '—';
 const endDate = m.package&&m.start ? getEnd(m) : '—';
 const subject = encodeURIComponent('NEW BREATH PILATES — Üye Bilgileriniz');
 const body = encodeURIComponent(
-`Merhaba ${m.name},\n\nÜye bilgileriniz aşağıdaki gibidir:\n\nPaket: ${m.package||'Tanımlanmamış'}\nKalan Ders: ${remaining}\nPaket Bitiş: ${endDate}\n\nSorularınız için bize ulaşabilirsiniz.\n\nNEW BREATH PILATES`
+`Merhaba ${m.name},\n\nÜye bilgileriniz aşağıdaki gibidir:\n\nPaket: ${pkgGoster(m.package,true)||'Tanımlanmamış'}\nKalan Ders: ${remaining}\nPaket Bitiş: ${endDate}\n\nSorularınız için bize ulaşabilirsiniz.\n\nNEW BREATH PILATES`
 );
 window.open(`mailto:${m.email}?subject=${subject}&body=${body}`);
 }
@@ -6010,7 +6012,7 @@ ${m.healthAccepted?'<span class="badge" style="background:#fce7f3;color:#9d174d;
 <div class="section">
 <div class="section-title">Paket Bilgisi</div>
 <div class="pkg-box">
-<div class="pkg-main">${m.package}</div>
+<div class="pkg-main">${pkgGoster(m.package)}</div>
 <div class="pkg-grid">
 <div class="pkg-stat"><div class="pkg-stat-val">${total===999?'∞':total}</div><div class="pkg-stat-label">Toplam Ders</div></div>
 <div class="pkg-stat"><div class="pkg-stat-val">${used}</div><div class="pkg-stat-label">Kullanılan</div></div>
@@ -7160,7 +7162,7 @@ return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;borde
 <div class="avatar" style="background:${abg(m.name)};color:${atcl(m.name)}">${ini(m.name,m.surname)}</div>
 <div>
 <div style="font-weight:600;font-size:13px">${m.name} ${m.surname}</div>
-<div style="font-size:10px;color:var(--text3)">${m.package} · ${m.used||0} ders kullanıldı</div>
+<div style="font-size:10px;color:var(--text3)">${pkgGoster(m.package)} · ${m.used||0} ders kullanıldı</div>
 </div>
 </div>`;
 }).join('')}
