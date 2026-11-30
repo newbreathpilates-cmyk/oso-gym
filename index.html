@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.11.30-8</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.01-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -2459,7 +2459,7 @@ return { netDersSaat, bosZamanSaat, calisilanGun, tamZamanliOran, trStandartAyli
 }
 function renderTrainerPerformanceCard(monthStr) {
 if(!currentUser || currentUser.role!=='owner') return '';
-monthStr = monthStr || new Date().toISOString().slice(0,7);
+monthStr = monthStr || localDate().slice(0,7);
 const rows = S.trainers.filter(t=>!pasifEgitmenGizlensinMi(t, monthStr)).map(t=>{
 const perf = calcTrainerPerformance(t.id, monthStr);
 return {trainer:t, ...perf};
@@ -2577,7 +2577,7 @@ navigateTo('calendar');
 function renderOnlineGelirCard(monthStr) {
 if(!currentUser || currentUser.role!=='owner') return '';
 if(typeof matKurulumYap==='function') matKurulumYap();
-monthStr = monthStr || new Date().toISOString().slice(0,7);
+monthStr = monthStr || localDate().slice(0,7);
 const tumDersler = (window._matDersler||[]).filter(d => d.tarih && d.tarih.startsWith(monthStr) && ['tamamlandi','eski'].includes(matDersDurumu(d)));
 const onayBekleyenSayisi = (window._matDersler||[]).filter(d => d.tarih && d.tarih.startsWith(monthStr) && matDersDurumu(d)==='onayBekliyor').length;
 const ayMetni = new Date(monthStr+'-01').toLocaleDateString('tr-TR',{month:'long',year:'numeric'});
@@ -2676,7 +2676,7 @@ localStorage.setItem('nbp_paket_alert_day', today);
 }
 const activeM = S.members.filter(m=>m.status!=='Ara Verdi/Ayrıldı').length;
 const expiredM = S.members.filter(m=>m.status==='Süresi Doldu').length;
-const tm = new Date().toISOString().slice(0,7);
+const tm = localDate().slice(0,7);
 const todayStr = localDate();
 // Bu hafta ve önümüzdeki hafta hesaplaması
 const now = new Date();
@@ -7033,7 +7033,7 @@ return '<div style="display:flex;align-items:center;justify-content:space-betwee
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
 <div class="card-title" style="margin:0">📅 Aylık Derslerim</div>
 <select id="trainer-month-filter" style="padding:5px 10px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);font-size:12px;font-family:inherit" onchange="renderTrainerMonthlyLessons()">
-${(function(){var opts='';for(var i=0;i<6;i++){var d=new Date();d.setMonth(d.getMonth()-i);var val=d.toISOString().slice(0,7);opts+='<option value="'+val+'">'+d.toLocaleDateString('tr-TR',{month:'long',year:'numeric'})+'</option>';}return opts;})()}
+${(function(){var opts='';for(var i=0;i<6;i++){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);var val=localDate(d).slice(0,7);opts+='<option value="'+val+'">'+d.toLocaleDateString('tr-TR',{month:'long',year:'numeric'})+'</option>';}return opts;})()}
 </select>
 </div>
 <div id="trainer-monthly-list"></div>
@@ -7690,7 +7690,7 @@ ${odendi?`<div style="font-size:10px;color:#059669;font-weight:600;margin-top:3p
 </div>
 </div>`;
 }
-function giderSabitKalemHTML(g){const selAyStr = window._giderAy || new Date().toISOString().slice(0,7);
+function giderSabitKalemHTML(g){const selAyStr = window._giderAy || localDate().slice(0,7);
 const isAktif = isSabitGiderAktifForAy(g, selAyStr);
 const odKey = 'od_' + selAyStr;
 const isOdendi = g[odKey] === true;
@@ -7744,7 +7744,7 @@ function renderGiderler() {
 if(!S.giderler) S.giderler = [];
 sabitGiderYerleriniAta();
 document.getElementById('page-content').innerHTML = ''; // Önce temizle!
-const tm = new Date().toISOString().slice(0,7);
+const tm = localDate().slice(0,7);
 const months = getMonthOptions();
 document.getElementById('topbar-actions').innerHTML = `
 <div class="flex gap-8">
@@ -7981,7 +7981,7 @@ toast('Sabit gider kaydedildi ✓','success');
 function toggleSabitGiderOdendi(id) {
 const g = S.sabitGiderler.find(x=>x.id===id);
 if(!g) return;
-const selAy = window._giderAy || new Date().toISOString().slice(0,7);
+const selAy = window._giderAy || localDate().slice(0,7);
 const odKey = 'od_' + selAy;
 if(g[odKey]) {
 if(!confirm(selAy + ' ayı ödemesini geri almak istiyor musunuz?')) return;
@@ -7999,7 +7999,7 @@ toast(g[odKey] ? 'Ödendi olarak işaretlendi ✓' : 'Ödendi işareti kaldırı
 function toggleSabitGiderAktif(id) {
 const g = S.sabitGiderler.find(x=>x.id===id);
 if(!g) return;
-const selAy = window._giderAy || new Date().toISOString().slice(0,7);
+const selAy = window._giderAy || localDate().slice(0,7);
 const isAktif = isSabitGiderAktifForAy(g, selAy);
 if(isAktif) {
 if(!confirm(g.name + ' sabit giderini ' + selAy + ' ayından itibaren pasif yapmak istiyor musunuz? Geçmiş aylar etkilenmez, sadece bu aydan itibaren "yok" sayılır.')) return;
@@ -8038,7 +8038,7 @@ const g = S.sabitGiderler.find(x=>x.id===id);
 document.getElementById('sabit-gider-delete-overlay')?.remove();
 if(!g) return;
 if(mod==='gelecek') {
-const selAy = window._giderAy || new Date().toISOString().slice(0,7);
+const selAy = window._giderAy || localDate().slice(0,7);
 g.pasifOlduguAy = selAy;
 g.aktif = true;
 save();
@@ -8185,16 +8185,16 @@ function renderMatZiyaretlerOnly() {
 const el = document.getElementById('mat-ziyaret-container');
 if(!el) return;
 const kayitlar = window._siteZiyaretleri || [];
-const bugun = new Date().toISOString().slice(0,10);
+const bugun = localDate();
 const gunSayisi = {};
 kayitlar.forEach(function(z){ if(z.tarih) gunSayisi[z.tarih] = (gunSayisi[z.tarih]||0) + 1; });
 const gunler = [];
-for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); gunler.push(d.toISOString().slice(0,10)); }
+for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); gunler.push(localDate(d)); }
 const maxDeger = Math.max(1, ...gunler.map(function(g){ return gunSayisi[g]||0; }));
 const toplam = kayitlar.length;
 const bugunSayisi = gunSayisi[bugun]||0;
 const buHaftaBaslangic = new Date(); buHaftaBaslangic.setDate(buHaftaBaslangic.getDate()-6);
-const buHaftaStr = buHaftaBaslangic.toISOString().slice(0,10);
+const buHaftaStr = localDate(buHaftaBaslangic);
 const buHaftaSayisi = kayitlar.filter(function(z){ return z.tarih >= buHaftaStr; }).length;
 const barlar = gunler.map(function(g){
 const v = gunSayisi[g]||0;

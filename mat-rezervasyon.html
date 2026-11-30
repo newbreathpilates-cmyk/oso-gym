@@ -329,7 +329,7 @@ try {
   if(params.get('onizleme')==='1') { localStorage.setItem('nbp_sahip_cihaz','1'); }
   if(localStorage.getItem('nbp_sahip_cihaz')==='1') { return; }
   if(!sessionStorage.getItem('nbp_ziyaret_kaydedildi')) {
-    const bugun = new Date().toISOString().slice(0,10);
+    const bugun = (d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date());
     addDoc(ZIYARET_COL, { tarih: bugun, ts: Date.now() }).catch(()=>{});
     sessionStorage.setItem('nbp_ziyaret_kaydedildi','1');
   }
@@ -452,7 +452,7 @@ function renderGecmisBolumu() {
   `;
 }
 function renderDersList() {
-  const today = new Date().toISOString().slice(0,10);
+  const today = (d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date()); // yerel tarih (gece yarısından sonra doğru gün)
   let dersler = Object.values(window._dersCache)
     .filter(d => d.durum === 'acik' && d.tarih >= today && !dersBasladiMi(d))
     .sort((a,b) => (a.tarih+a.saat) > (b.tarih+b.saat) ? 1 : -1);
