@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.01-1</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.01-2</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -1751,6 +1751,23 @@ window.addEventListener('online', function(){ if(_taban !== null && JSON.stringi
 // Bekleyen (kaydedilmemiş) yerel değişiklik var mı?
 function bekleyenDegisiklikVar() { return _taban !== null && JSON.stringify(S) !== _taban; }
 // Sayfayı yeniden çizer ama kaydırma konumunu (sayfa ve takvim ızgarası) korur
+// ── GÜN DEĞİŞİMİ ── Uygulama açıkken gece 00:00 olunca (ya da telefon uykudan dönünce) ekran yeni güne/aya geçer
+(function(){
+let sonGun = localDate();
+function gunKontrol(){
+const g = localDate(); if(g===sonGun) return;
+const eskiAy = sonGun.slice(0,7), yeniAy = g.slice(0,7); sonGun = g;
+if(eskiAy!==yeniAy){ if(window._giderAy===eskiAy) window._giderAy=yeniAy; if(window._hakedisMonth===eskiAy) window._hakedisMonth=yeniAy; }
+if(!currentUser) return;
+const acikPencere = document.querySelector('.modal-overlay.open') || document.querySelector('body > div[id$="-overlay"]');
+if(acikPencere){ window._ekranYenilemeBekliyor = true; return; }
+try { yenidenCizKonumuKoru(); } catch(e){ try { navigateTo(currentPage); } catch(_){} }
+}
+setInterval(gunKontrol, 30000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) gunKontrol(); });
+window.addEventListener('focus', gunKontrol);
+window._gunKontrol = gunKontrol;
+})();
 function yenidenCizKonumuKoru() {
 const pc = document.getElementById('page-content');
 const takvim = document.getElementById('week-grid-scroll');
