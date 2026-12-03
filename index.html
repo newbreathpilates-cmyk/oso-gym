@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.03-2</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.03-3</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -596,18 +596,21 @@ font-size: 28px;
 </div>
 <div class="form-group">
 <label class="form-label">Tarih</label>
-<input type="date" class="form-input" id="un-date">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px" id="un-gun-cipler"></div>
+<input type="date" class="form-input" id="un-date" onchange="unCiz()">
 </div>
-<div class="form-row">
+<input type="hidden" id="un-start" value="09:00"><input type="hidden" id="un-end" value="10:00">
 <div class="form-group">
-<label class="form-label">Başlangıç</label>
-<input type="time" class="form-input" id="un-start" value="09:00">
+<label class="form-label">Başlangıç saati</label>
+<div id="un-saat-cipler" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px"></div>
+<div style="font-size:11px;color:var(--text3);margin:8px 0 4px">Dakika</div>
+<div id="un-dk-cipler" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px"></div>
 </div>
 <div class="form-group">
-<label class="form-label">Bitiş</label>
-<input type="time" class="form-input" id="un-end" value="10:00">
+<label class="form-label">Ne kadar süre?</label>
+<div id="un-sure-cipler" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px"></div>
 </div>
-</div>
+<div id="un-ozet" style="text-align:center;font-size:16px;font-weight:800;color:#103040;background:#e6f6f3;border:1.5px solid #2aa898;border-radius:10px;padding:10px;margin-bottom:12px"></div>
 <div class="form-group">
 <label class="form-label">Not (opsiyonel)</label>
 <input type="text" class="form-input" id="un-note" placeholder="örn. Doktor randevusu">
@@ -3915,6 +3918,27 @@ ${b.note?`<div style="display:flex;justify-content:space-between;padding:5px 0">
 </div>`;
 document.body.appendChild(el);
 }
+// ── MÜSAİT DEĞİL: dokunarak saat seçimi (başlangıç + süre aynı ekranda) ──
+const UN_SURELER=[[30,'30 dk'],[60,'1 saat'],[90,'1,5 saat'],[120,'2 saat'],[180,'3 saat'],[240,'4 saat'],[360,'6 saat'],['gun','Tüm gün']];
+window._un={saat:9,dk:0,sure:60};
+function unCip(aktif, yazi, tik){ return `<button type="button" onclick="${tik}" style="padding:10px 0;border-radius:10px;border:1.5px solid ${aktif?'#2aa898':'var(--border2)'};background:${aktif?'#2aa898':'#fff'};color:${aktif?'#fff':'var(--text)'};font-weight:${aktif?800:600};font-size:14px;font-family:inherit;cursor:pointer">${yazi}</button>`; }
+function unSaatYaz(dakika){ dakika=Math.min(dakika,23*60+59); return String(Math.floor(dakika/60)).padStart(2,'0')+':'+String(dakika%60).padStart(2,'0'); }
+function unCiz(){
+const u=window._un, bugun=localDate(), yarinD=new Date(); yarinD.setDate(yarinD.getDate()+1); const yarin=localDate(yarinD);
+const tarih=document.getElementById('un-date').value;
+document.getElementById('un-gun-cipler').innerHTML=unCip(tarih===bugun,'Bugün',`document.getElementById('un-date').value='${bugun}';unCiz()`)+unCip(tarih===yarin,'Yarın',`document.getElementById('un-date').value='${yarin}';unCiz()`);
+const tumGun=u.sure==='gun';
+let h=''; for(let s=6;s<=22;s++) h+=unCip(!tumGun&&u.saat===s, String(s).padStart(2,'0')+':'+String(u.dk).padStart(2,'0'), `window._un.saat=${s};if(window._un.sure==='gun')window._un.sure=60;unCiz()`);
+document.getElementById('un-saat-cipler').innerHTML=h;
+document.getElementById('un-saat-cipler').style.opacity=tumGun?'.45':'1';
+document.getElementById('un-dk-cipler').innerHTML=[0,15,30,45].map(d=>unCip(!tumGun&&u.dk===d, ':'+String(d).padStart(2,'0'), `window._un.dk=${d};unCiz()`)).join('');
+document.getElementById('un-sure-cipler').innerHTML=UN_SURELER.map(([v,y])=>unCip(u.sure===v,y,`window._un.sure=${typeof v==='string'?"'gun'":v};unCiz()`)).join('');
+let bas, bit;
+if(tumGun){ bas='06:00'; bit='23:00'; }
+else { const b=u.saat*60+u.dk; bas=unSaatYaz(b); bit=unSaatYaz(b+u.sure); }
+document.getElementById('un-start').value=bas; document.getElementById('un-end').value=bit;
+document.getElementById('un-ozet').textContent = (tumGun?'Tüm gün · ':'')+'🚫 '+bas+' – '+bit;
+}
 function openUnavailableModal() {
 const sel = document.getElementById('un-trainer');
 if(currentUser.role === 'trainer') {
@@ -3926,9 +3950,9 @@ sel.disabled = false;
 sel.innerHTML = secilebilirEgitmenler().map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
 }
 document.getElementById('un-date').value = localDate();
-document.getElementById('un-start').value = '09:00';
-document.getElementById('un-end').value = '10:00';
+window._un={saat:9,dk:0,sure:60};
 document.getElementById('un-note').value = '';
+unCiz();
 openModal('unavailable-modal');
 }
 function saveUnavailableBlock() {
