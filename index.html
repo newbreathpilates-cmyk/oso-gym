@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.01-2</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.03-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -5751,9 +5751,16 @@ if(isSessionsFinished) {
 const completedEvs = S.events.filter(e=>(e.members||[]).includes(m.id)&&e.completed&&e.date>=m.start);
 banDate = completedEvs.length ? completedEvs.sort((a,b)=>b.date>a.date?1:-1)[0].date : endDate;
 }
-return '<div style="margin-bottom:12px;padding:14px 16px;background:#dc2626;border-radius:8px;text-align:center">'+
-'<div style="font-size:24px;font-weight:900;color:white;letter-spacing:0.5px">🔴 PAKET YENİLEME GEREKLİ</div>'+
-'<div style="font-size:20px;color:white;margin-top:6px;line-height:1.6">Paketiniz <strong>'+banDate+'</strong> tarihinde sona ermiştir.<br>Bir sonraki randevunuzda paket yenilemesi yapınız.</div>'+
+// Logo renkleri: turkuaz #2aa898, lacivert #103040 — nazik ama belirgin
+const _bd = (typeof gaTarih==='function') ? gaTarih(banDate) : banDate;
+const _dersSayisi = (total && total!==999) ? total+' dersinizi' : 'Derslerinizi';
+const _baslik = isSessionsFinished ? '🌿 Bir paketi daha geride bıraktınız!' : '🌿 Paket süreniz sona erdi';
+const _metin = isSessionsFinished
+? _dersSayisi+' <strong>'+_bd+'</strong> tarihinde tamamladınız, emeğinize sağlık.<br>Yeni paketinizi bir sonraki dersinizde başlatabilirsiniz. 🤍'
+: 'Paketinizin kullanım süresi <strong>'+_bd+'</strong> tarihinde doldu.<br>Yeni paketinizi bir sonraki dersinizde başlatabilirsiniz. 🤍';
+return '<div style="margin-bottom:12px;padding:16px 18px;background:#e6f6f3;border:2px solid #2aa898;border-radius:10px;text-align:center">'+
+'<div style="font-size:24px;font-weight:900;color:#103040;letter-spacing:0.2px">'+_baslik+'</div>'+
+'<div style="font-size:20px;color:#0f6b60;margin-top:6px;line-height:1.6">'+_metin+'</div>'+
 '</div>';
 }():'')+
 ((m.paketGecmisi&&m.paketGecmisi.length)?'<div class="section">'+
