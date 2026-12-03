@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.03-1</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.03-2</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -6349,7 +6349,6 @@ ${eksikler.length?`<div onclick="document.getElementById('trainer-view-overlay')
 </div>
 <div style="padding:12px 16px 16px;border-top:1px solid var(--border);display:flex;gap:8px">
 <button class="btn btn-primary" style="flex:1" onclick="document.getElementById('trainer-view-overlay').remove();openTrainerModal(${t.id})"><i class="ti ti-edit"></i> Düzenle</button>
-<button class="btn" style="flex:1" onclick="document.getElementById('trainer-view-overlay').remove();window._hakedisMonth=localDate().slice(0,7);navigateTo('hakedis')"><i class="ti ti-wallet"></i> Hakediş</button>
 <button class="btn btn-icon btn-danger" title="Sil" onclick="document.getElementById('trainer-view-overlay').remove();deleteTrainer(${t.id})"><i class="ti ti-trash"></i></button>
 </div>
 </div>`;
