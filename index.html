@@ -433,7 +433,7 @@ font-size: 28px;
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.03-4</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.04-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -4362,7 +4362,7 @@ return fullName.includes(nq) || phone.includes(nq);
 }
 // Kategori filtresi
 if(f==='aktif') list = list.filter(m=>m.status==='Aktif');
-else if(f==='suresi-doldu') list = list.filter(m=>m.status==='Süresi Doldu');
+else if(f==='suresi-doldu') list = list.filter(m=>m.status==='Süresi Doldu' && m.status!=='Ara Verdi/Ayrıldı');
 else if(f==='son-10-gun') list = list.filter(m=>{
 if(!m.package||!m.start) return false;
 const d = daysLeft(m);
@@ -4378,7 +4378,7 @@ else if(f==='dersleri-biten') list = list.filter(m=>{
 const total = pkgSessions(m.package||'');
 if(total===0||total===999) return false;
 const remaining = Math.max(0, total - (m.used||0));
-return remaining===0;
+return remaining===0 && m.status!=='Ara Verdi/Ayrıldı'; // ayrılanlar kendi filtresinde
 });
 else if(f==='ayrildi') list = list.filter(m=>m.status==='Ara Verdi/Ayrıldı');
 // A-Z sırala
