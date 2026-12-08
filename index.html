@@ -441,7 +441,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.06-1</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.08-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -964,13 +964,29 @@ Yukarıdaki üyelik kurallarını okudum ve kabul ediyorum.
 <span><span style="font-weight:600;font-size:13px">🔒 Randevularını diğer eğitmenlerden gizle</span><br><span style="font-size:11px;color:var(--text3)">Bu eğitmenin randevuları, müsait olmadığı saatler ve grup dersleri diğer eğitmenlerin ekranında hiç görünmez. Sadece işletme sahibi ve eğitmenin kendisi görür.</span></span>
 </label>
 <div style="border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:12px;background:var(--bg);margin-top:4px">
-<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2);margin-bottom:6px"><i class="ti ti-wallet" style="font-size:12px;vertical-align:-1px"></i> Hakediş Yüzdesi (%)</div>
+<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2);margin-bottom:6px"><i class="ti ti-wallet" style="font-size:12px;vertical-align:-1px"></i> Hakediş Şekli</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+<label style="display:flex;align-items:center;gap:6px;padding:9px 10px;border:1.5px solid var(--border2);border-radius:8px;background:#fff;cursor:pointer;font-size:13px;font-weight:600"><input type="radio" name="tr-ucret-tipi" value="yuzde" checked onchange="trUcretTipiGoster()"> Yüzde (%)</label>
+<label style="display:flex;align-items:center;gap:6px;padding:9px 10px;border:1.5px solid var(--border2);border-radius:8px;background:#fff;cursor:pointer;font-size:13px;font-weight:600"><input type="radio" name="tr-ucret-tipi" value="ders" onchange="trUcretTipiGoster()"> Ders başı (₺)</label>
+</div>
+<div id="tr-ders-ucreti-grup" style="display:none">
+<div style="font-size:11px;color:var(--text3);margin-bottom:10px">Her tamamlanan ders için sabit ücret. Düet ders tek ders sayılır. Geç iptal ve demo/tanışma dersleri sayılır, ücretsiz paket dersleri sayılmaz.</div>
+<div class="form-group" style="margin-bottom:0">
+<label class="form-label">Ders başı ücret</label>
+<div style="display:flex;align-items:center;gap:10px">
+<input type="number" class="form-input" id="tr-ders-ucreti" placeholder="örn. 600" min="0" inputmode="numeric" style="max-width:140px">
+<span style="font-size:18px;font-weight:700;color:var(--text2)">₺</span>
+</div>
+</div>
+</div>
+<div id="tr-yuzde-grup">
 <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Tüm ders türleri için geçerli. Ders başına düşen tutar (paket fiyatı ÷ ders sayısı) üzerinden hesaplanır.</div>
 <div class="form-group" style="margin-bottom:0">
 <label class="form-label">Sabit Yüzde</label>
 <div style="display:flex;align-items:center;gap:10px">
 <input type="number" class="form-input" id="tr-rate-pct" placeholder="0" min="0" max="100" style="max-width:120px">
 <span style="font-size:18px;font-weight:700;color:var(--text2)">%</span>
+</div>
 </div>
 </div>
 </div>
@@ -2778,7 +2794,7 @@ const perLesson = pay.amount / lessons;
 return sum + (perLesson * (t.pct||0) / 100);
 }, 0);
 }, 0);
-return {t, lessonCount: evs.length, hakedis: Math.round(hakedis)};
+return {t, lessonCount: evs.length, hakedis: Math.round(dersBasiMi(t)?dersBasiToplam(t,evs):hakedis)};
 }).filter(x=>x.lessonCount>0);
 // Güncel ay hakediş hesapla (inline)
 const monthlyTrainerStats = S.trainers.map(t => {
@@ -2796,6 +2812,7 @@ if(!dersUcretiGecerliMi(p, ev.date)) return;
 total+=Math.round((p.amount/lessons)*pct*100)/100;
 });
 });
+if(dersBasiMi(t)) total=dersBasiToplam(t,evs);
 const paid=(S.hakedisPayments||[]).find(p=>p.trainerId===t.id&&p.month===tm);
 const c=tc(t.color);
 return {t,total:Math.round(total),paid,c};
@@ -3079,7 +3096,7 @@ return `<div style="display:flex;align-items:center;justify-content:space-betwee
 </div>
 <div>
 <div style="font-weight:600;font-size:13px">${t.name}</div>
-<div style="font-size:10px;color:var(--text3)">${lessonCount} ders · %${t.pct||0} oran</div>
+<div style="font-size:10px;color:var(--text3)">${lessonCount} ders · ${oranYazisi(t)}</div>
 </div>
 </div>
 <div style="text-align:right">
@@ -6296,7 +6313,7 @@ ${t.randevulariGizli?'<span title="Randevuları diğer eğitmenlerden gizli" sty
 <div style="display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap">
 <span style="font-size:11px;color:var(--text2);background:var(--bg);padding:2px 8px;border-radius:10px">Bu ay <b>${ozet.ayDers}</b> ders</span>
 <span style="font-size:11px;color:#065f46;background:#ecfdf5;padding:2px 8px;border-radius:10px">₺${Math.round(ozet.ayHakedis).toLocaleString('tr-TR')}</span>
-${t.pct?`<span style="font-size:11px;color:${c.dot};background:${c.bg};padding:2px 8px;border-radius:10px;font-weight:600">%${t.pct}</span>`:'<span style="font-size:11px;color:#92400e;background:#fef3c7;padding:2px 8px;border-radius:10px">Oran yok</span>'}
+${dersBasiMi(t)?`<span style="font-size:11px;color:${c.dot};background:${c.bg};padding:2px 8px;border-radius:10px;font-weight:600">₺${(parseFloat(t.dersUcreti)||0).toLocaleString('tr-TR')}/ders</span>`:t.pct?`<span style="font-size:11px;color:${c.dot};background:${c.bg};padding:2px 8px;border-radius:10px;font-weight:600">%${t.pct}</span>`:'<span style="font-size:11px;color:#92400e;background:#fef3c7;padding:2px 8px;border-radius:10px">Oran yok</span>'}
 </div>
 </div>
 <i class="ti ti-chevron-right" style="color:var(--text3);font-size:18px;flex-shrink:0"></i>
@@ -6383,7 +6400,7 @@ ${t.email?aksiyon('mailto:'+encodeURIComponent(t.email),'mail','E-posta','#7c3ae
 <div style="background:var(--bg);border-radius:12px;padding:10px 4px;text-align:center"><div style="font-size:19px;font-weight:800">${ozet.toplamDers}</div><div style="font-size:9.5px;color:var(--text3)">TOPLAM DERS</div></div>
 </div>
 <div style="display:flex;gap:8px;margin-bottom:14px">
-<div style="flex:1;border:1px solid var(--border);border-radius:12px;padding:9px 10px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:var(--text3)">Bireysel oran</span><b style="color:${t.pct?c.dot:'#b45309'}">${t.pct?'%'+t.pct:'—'}</b></div>
+<div style="flex:1;border:1px solid var(--border);border-radius:12px;padding:9px 10px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:var(--text3)">${dersBasiMi(t)?'Ders başı':'Bireysel oran'}</span><b style="color:${(dersBasiMi(t)||t.pct)?c.dot:'#b45309'}">${dersBasiMi(t)?'₺'+(parseFloat(t.dersUcreti)||0).toLocaleString('tr-TR'):(t.pct?'%'+t.pct:'—')}</b></div>
 <div style="flex:1;border:1px solid var(--border);border-radius:12px;padding:9px 10px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:var(--text3)">Grup oranı</span><b style="color:${t.onlinePct?c.dot:'#9ca3af'}">${t.onlinePct?'%'+t.onlinePct:'—'}</b></div>
 </div>
 <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.5px;margin-bottom:2px">KİŞİSEL BİLGİLER</div>
@@ -6416,6 +6433,7 @@ document.getElementById('tr-spec').value=t.spec||'';
 document.getElementById('tr-phone').value=t.phone||'';
 document.getElementById('tr-color').value=t.color;
 document.getElementById('tr-rate-pct').value=(t.pct)||'';
+{ const tip=dersBasiMi(t)?'ders':'yuzde'; document.querySelectorAll('input[name="tr-ucret-tipi"]').forEach(x=>x.checked=(x.value===tip)); document.getElementById('tr-ders-ucreti').value=t.dersUcreti||''; trUcretTipiGoster(); }
 document.getElementById('tr-online-pct').value=(t.onlinePct)||'';
 document.getElementById('tr-gizli').checked=!!t.randevulariGizli;
 document.getElementById('tr-pin').value='';
@@ -6432,6 +6450,7 @@ document.getElementById('tr-emergency-phone').value=t.emergencyPhone||'';
 ['name','spec','phone','dob','tc','email','start-date','address','emergency-name','emergency-rel','emergency-phone'].forEach(f=>document.getElementById('tr-'+f).value='');
 document.getElementById('tr-color').value='1';
 document.getElementById('tr-rate-pct').value='';
+document.querySelectorAll('input[name="tr-ucret-tipi"]').forEach(x=>x.checked=(x.value==='yuzde')); document.getElementById('tr-ders-ucreti').value=''; trUcretTipiGoster();
 document.getElementById('tr-online-pct').value='';
 document.getElementById('tr-gizli').checked=false;
 document.getElementById('tr-pin').value='';
@@ -6450,6 +6469,8 @@ spec:document.getElementById('tr-spec').value.trim(),
 phone:document.getElementById('tr-phone').value.trim(),
 color:parseInt(document.getElementById('tr-color').value),
 pct:parseFloat(document.getElementById('tr-rate-pct').value)||0,
+ucretTipi:((document.querySelector('input[name="tr-ucret-tipi"]:checked')||{}).value==='ders')?'ders':'yuzde',
+dersUcreti:parseFloat(document.getElementById('tr-ders-ucreti').value)||0,
 onlinePct:parseFloat(document.getElementById('tr-online-pct').value)||0,
 randevulariGizli:document.getElementById('tr-gizli').checked,
 status:statusVal,
@@ -7341,6 +7362,17 @@ if(!lessons || lessons >= 999) return 0;
 if(!dersUcretiGecerliMi(p, eventDate)) return 0;
 return p.amount / lessons;
 }
+// ── EĞİTMEN HAKEDİŞ ŞEKLİ: yüzde (varsayılan) ya da ders başı sabit ücret ──
+function dersBasiMi(t){ return !!t && t.ucretTipi==='ders'; }
+function trUcretTipiGoster(){ const d=(document.querySelector('input[name="tr-ucret-tipi"]:checked')||{}).value==='ders'; document.getElementById('tr-ders-ucreti-grup').style.display=d?'':'none'; document.getElementById('tr-yuzde-grup').style.display=d?'none':''; }
+// Ders başı ücrete sayılır mı? Ücretsiz Ders paketiyle yapılan dersler sayılmaz
+function dersBasiSayilirMi(ev){
+if(!ev || !ev.completed || ev.bonus) return false;
+const uyeler=ev.members||[]; if(!uyeler.length) return true; // demo/tanışma (misafir)
+return uyeler.some(mid=>{ const p=getPaymentForEventDate(mid, ev.date); return !(p && /^Ücretsiz Ders/.test(p.package||'')); });
+}
+function dersBasiToplam(t, evs){ return evs.filter(dersBasiSayilirMi).length * (parseFloat(t.dersUcreti)||0); }
+function oranYazisi(t){ return dersBasiMi(t) ? 'ders başı ₺'+(parseFloat(t.dersUcreti)||0).toLocaleString('tr-TR') : '%'+(t.pct||0)+' oran'; }
 function calcTrainerHakedis(trainerId, monthStr) {
 const evs = S.events.filter(e => e.trainerId===trainerId && e.date && e.date.startsWith(monthStr) && e.completed===true)
 .sort((a,b)=>a.date>b.date?1:a.date<b.date?-1:a.startTime>b.startTime?1:-1);
@@ -7348,6 +7380,16 @@ const trainer = S.trainers.find(t=>t.id===trainerId);
 const pct = (trainer?.pct || 0) / 100;
 let total = 0;
 const detail = [];
+if(dersBasiMi(trainer)) {
+const ucret=parseFloat(trainer.dersUcreti)||0;
+evs.forEach(ev => {
+const ciroEv=(ev.members||[]).reduce((a,mid)=>a+(ev.bonus?0:getPerLessonPrice(mid, ev.date)),0);
+const say=dersBasiSayilirMi(ev), earned=say?ucret:0;
+total+=earned;
+const adlar=(ev.members||[]).map(mid=>{const m=S.members.find(x=>x.id===mid);return m?m.name+' '+m.surname:'';}).filter(Boolean).join(', ')||(ev.guestName||'Misafir');
+detail.push({date:ev.date, time:ev.startTime, lessonType:ev.type, member:adlar, pkgType:say?'ders başı':'ücretsiz', pct:null, perLesson:Math.round(ciroEv*100)/100, earned});
+});
+} else
 evs.forEach(ev => {
 (ev.members||[]).forEach(mid => {
 const m = S.members.find(x=>x.id===mid);
@@ -7487,7 +7529,7 @@ ${rows.map(({t,total,ciro,detail,lessonCount,grupDersSayisi,paid,odenmemisFark,c
 </div>
 <div>
 <div style="font-weight:700;font-size:14px">${t.name}</div>
-<div style="font-size:11px;color:var(--text3)">${lessonCount} ders · %${t.pct||0} oran${grupDersSayisi?' · '+grupDersSayisi+' grup dersi (%'+(t.onlinePct||0)+')':''}</div>
+<div style="font-size:11px;color:var(--text3)">${lessonCount} ders · ${oranYazisi(t)}${grupDersSayisi?' · '+grupDersSayisi+' grup dersi (%'+(t.onlinePct||0)+')':''}</div>
 </div>
 </div>
 <div style="display:flex;align-items:center;gap:10px">
@@ -7528,7 +7570,7 @@ ${detail.length ? `
 ${detail.map(d=>`<tr>
 <td>${d.date}</td><td>${d.time}</td><td>${d.lessonType}</td><td>${d.member}</td>
 <td style="color:var(--text2)">₺${d.perLesson.toLocaleString('tr-TR')}</td>
-<td style="color:var(--text2)">%${d.pct}</td>
+<td style="color:var(--text2)">${d.pct==null?(d.pkgType==='ücretsiz'?'—':'sabit'):'%'+d.pct}</td>
 <td style="font-weight:700;color:var(--green)">₺${d.earned.toLocaleString('tr-TR')}</td>
 </tr>`).join('')}
 <tr style="background:var(--bg)">
@@ -7548,7 +7590,7 @@ ${detail.map(d=>`
 </div>
 <div style="text-align:right;flex-shrink:0">
 <div style="font-weight:700;color:var(--green);font-size:13px">₺${d.earned.toLocaleString('tr-TR')}</div>
-<div style="font-size:10px;color:var(--text3)">%${d.pct}</div>
+<div style="font-size:10px;color:var(--text3)">${d.pct==null?(d.pkgType==='ücretsiz'?'ücretsiz':'ders başı'):'%'+d.pct}</div>
 </div>
 </div>
 </div>`).join('')}
@@ -7558,7 +7600,7 @@ ${detail.map(d=>`
 </div>
 </div>
 </div>` : `<div style="font-size:12px;color:var(--text3);text-align:center;padding:14px 0">Bu ay ders yok</div>`}
-${!t.pct?`<div style="margin-top:10px;padding:8px 12px;background:#fef3c7;border-radius:var(--radius-sm);font-size:11px;color:#92400e"><i class="ti ti-alert-triangle" style="vertical-align:-2px"></i> Yüzde oranı tanımlanmamış. <button class="btn btn-sm" style="margin-left:6px;font-size:10px" onclick="openTrainerModal(${t.id})">Düzenle</button></div>`:''}
+${(!t.pct&&!dersBasiMi(t))?`<div style="margin-top:10px;padding:8px 12px;background:#fef3c7;border-radius:var(--radius-sm);font-size:11px;color:#92400e"><i class="ti ti-alert-triangle" style="vertical-align:-2px"></i> Yüzde oranı tanımlanmamış. <button class="btn btn-sm" style="margin-left:6px;font-size:10px" onclick="openTrainerModal(${t.id})">Düzenle</button></div>`:''}
 </div>
 `).join('')}
 <div class="card">
@@ -7851,6 +7893,7 @@ return sum+(p.amount/lessons);
 const ayHakedis = S.trainers.reduce((total,t)=>{
 const evs=S.events.filter(e=>e.trainerId===t.id&&e.date&&e.date.startsWith(selAy||tm)&&e.completed);
 const pct=(t.pct||0)/100;
+if(dersBasiMi(t)) return total+dersBasiToplam(t,evs);
 return total+evs.reduce((sum,ev)=>{
 return sum+(ev.members||[]).reduce((msum,mid)=>{
 const m=S.members.find(x=>x.id===mid);if(!m)return msum;
