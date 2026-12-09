@@ -441,7 +441,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.08-1</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.09-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -914,7 +914,8 @@ Yukarıdaki üyelik kurallarını okudum ve kabul ediyorum.
 <div class="modal-overlay" id="trainer-modal">
 <div class="modal" style="width:440px">
 <div class="modal-header">
-<div class="modal-title" id="trainer-modal-title">Eğitmen Ekle</div>
+<button class="btn btn-sm" id="trainer-modal-geri" onclick="egitmenFormGeri()" style="display:none;margin-right:6px"><i class="ti ti-arrow-left"></i> Geri</button>
+<div class="modal-title" id="trainer-modal-title" style="flex:1">Eğitmen Ekle</div>
 <button class="btn btn-icon" onclick="closeModal('trainer-modal')"><i class="ti ti-x"></i></button>
 </div>
 <div class="modal-body">
@@ -991,13 +992,29 @@ Yukarıdaki üyelik kurallarını okudum ve kabul ediyorum.
 </div>
 </div>
 <div style="border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:12px;background:var(--bg);margin-top:10px">
-<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2);margin-bottom:6px"><i class="ti ti-video" style="font-size:12px;vertical-align:-1px"></i> Online Ders Hakediş Yüzdesi (%)</div>
-<div style="font-size:11px;color:var(--text3);margin-bottom:10px">Sadece Grup Dersleri üzerinden verilen derslerde geçerli. Normal derslerin yüzdesinden bağımsızdır.</div>
+<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2);margin-bottom:6px"><i class="ti ti-users" style="font-size:12px;vertical-align:-1px"></i> Grup Dersi Hakedişi</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+<label style="display:flex;align-items:center;gap:6px;padding:9px 10px;border:1.5px solid var(--border2);border-radius:8px;background:#fff;cursor:pointer;font-size:13px;font-weight:600"><input type="radio" name="tr-grup-tipi" value="yuzde" checked onchange="trGrupTipiGoster()"> Yüzde (%)</label>
+<label style="display:flex;align-items:center;gap:6px;padding:9px 10px;border:1.5px solid var(--border2);border-radius:8px;background:#fff;cursor:pointer;font-size:13px;font-weight:600"><input type="radio" name="tr-grup-tipi" value="ders" onchange="trGrupTipiGoster()"> Ders başı (₺)</label>
+</div>
+<div id="tr-grup-ders-grup" style="display:none">
+<div style="font-size:11px;color:var(--text3);margin-bottom:10px">Grup Dersleri sayfasında "Tamamlandı" onaylanan her grup dersi için sabit ücret (katılımcı sayısından bağımsız).</div>
 <div class="form-group" style="margin-bottom:0">
-<label class="form-label">Online Ders Yüzdesi</label>
+<label class="form-label">Grup dersi başı ücret</label>
+<div style="display:flex;align-items:center;gap:10px">
+<input type="number" class="form-input" id="tr-grup-ucreti" placeholder="örn. 800" min="0" inputmode="numeric" style="max-width:140px">
+<span style="font-size:18px;font-weight:700;color:var(--text2)">₺</span>
+</div>
+</div>
+</div>
+<div id="tr-grup-yuzde-grup">
+<div style="font-size:11px;color:var(--text3);margin-bottom:10px">Grup dersinin gelirinin (ücretli katılımcı × ders fiyatı) yüzdesi. Bireysel derslerden bağımsızdır.</div>
+<div class="form-group" style="margin-bottom:0">
+<label class="form-label">Grup dersi yüzdesi</label>
 <div style="display:flex;align-items:center;gap:10px">
 <input type="number" class="form-input" id="tr-online-pct" placeholder="0" min="0" max="100" style="max-width:120px">
 <span style="font-size:18px;font-weight:700;color:var(--text2)">%</span>
+</div>
 </div>
 </div>
 </div>
@@ -2645,8 +2662,8 @@ toplamGelir += gelir;
 const rows = Object.keys(satirlar).map(ad=>{
 const trainer = S.trainers.find(t=>t.name===ad);
 const oran = (trainer && trainer.onlinePct) || 0;
-const hakedis = satirlar[ad].gelir * oran / 100;
-return {ad, ...satirlar[ad], oran, hakedis};
+const hakedis = grupDersBasiMi(trainer) ? satirlar[ad].dersSayisi*(parseFloat(trainer.grupDersUcreti)||0) : satirlar[ad].gelir * oran / 100;
+return {ad, ...satirlar[ad], oran: grupDersBasiMi(trainer)?null:oran, oranYazi: trainer?grupOranYazisi(trainer):'%0', hakedis};
 }).sort((a,b)=>b.gelir-a.gelir);
 return `
 <div class="card" style="margin-top:14px">
@@ -2668,7 +2685,7 @@ ${rows.map(r=>`
 </div>
 <div>
 <div style="font-size:16px;font-weight:700;color:#2563eb">₺${r.hakedis.toLocaleString('tr-TR')}</div>
-<div style="font-size:10px;color:var(--text3)">Hakediş (%${r.oran})</div>
+<div style="font-size:10px;color:var(--text3)">Hakediş (${r.oranYazi})</div>
 </div>
 </div>
 ${!r.oran?`<div style="margin-top:6px;padding:5px 10px;background:#fef3c7;border-radius:var(--radius-sm);font-size:10.5px;color:#92400e">Bu eğitmenin online ders yüzdesi tanımlanmamış.</div>`:''}
@@ -6401,7 +6418,7 @@ ${t.email?aksiyon('mailto:'+encodeURIComponent(t.email),'mail','E-posta','#7c3ae
 </div>
 <div style="display:flex;gap:8px;margin-bottom:14px">
 <div style="flex:1;border:1px solid var(--border);border-radius:12px;padding:9px 10px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:var(--text3)">${dersBasiMi(t)?'Ders başı':'Bireysel oran'}</span><b style="color:${(dersBasiMi(t)||t.pct)?c.dot:'#b45309'}">${dersBasiMi(t)?'₺'+(parseFloat(t.dersUcreti)||0).toLocaleString('tr-TR'):(t.pct?'%'+t.pct:'—')}</b></div>
-<div style="flex:1;border:1px solid var(--border);border-radius:12px;padding:9px 10px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:var(--text3)">Grup oranı</span><b style="color:${t.onlinePct?c.dot:'#9ca3af'}">${t.onlinePct?'%'+t.onlinePct:'—'}</b></div>
+<div style="flex:1;border:1px solid var(--border);border-radius:12px;padding:9px 10px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:var(--text3)">Grup ${grupDersBasiMi(t)?'ders başı':'oranı'}</span><b style="color:${(t.onlinePct||grupDersBasiMi(t))?c.dot:'#9ca3af'}">${grupOranYazisi(t)}</b></div>
 </div>
 <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.5px;margin-bottom:2px">KİŞİSEL BİLGİLER</div>
 ${satir('phone','Telefon',esc(t.phone))}
@@ -6414,16 +6431,20 @@ ${t.emergencyName||t.emergencyPhone?`<div style="margin-top:12px;background:#fef
 <div style="min-width:0"><div style="font-size:10px;color:#991b1b;font-weight:700;letter-spacing:0.3px">🚨 ACİL DURUM KİŞİSİ</div><div style="font-size:13px;color:#7f1d1d;font-weight:600">${esc(t.emergencyName)||'—'}${t.emergencyRel?' <span style="font-weight:400">('+esc(t.emergencyRel)+')</span>':''}</div><div style="font-size:12px;color:#991b1b">${esc(t.emergencyPhone)}</div></div>
 ${t.emergencyPhone?`<a href="tel:${String(t.emergencyPhone).replace(/\D/g,'')}" style="background:#dc2626;color:white;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;text-decoration:none;flex-shrink:0"><i class="ti ti-phone"></i> Ara</a>`:''}
 </div>`:''}
-${eksikler.length?`<div onclick="document.getElementById('trainer-view-overlay').remove();openTrainerModal(${t.id})" style="margin-top:12px;padding:9px 12px;background:#fffbeb;border:1px dashed #fcd34d;border-radius:12px;font-size:11.5px;color:#92400e;cursor:pointer">✏️ Eksik bilgiler: ${eksikler.join(', ')} — tamamlamak için dokunun</div>`:''}
+${eksikler.length?`<div onclick="document.getElementById('trainer-view-overlay').remove();openTrainerModal(${t.id},true)" style="margin-top:12px;padding:9px 12px;background:#fffbeb;border:1px dashed #fcd34d;border-radius:12px;font-size:11.5px;color:#92400e;cursor:pointer">✏️ Eksik bilgiler: ${eksikler.join(', ')} — tamamlamak için dokunun</div>`:''}
 </div>
 <div style="padding:12px 16px 16px;border-top:1px solid var(--border);display:flex;gap:8px">
-<button class="btn btn-primary" style="flex:1" onclick="document.getElementById('trainer-view-overlay').remove();openTrainerModal(${t.id})"><i class="ti ti-edit"></i> Düzenle</button>
+<button class="btn btn-primary" style="flex:1" onclick="document.getElementById('trainer-view-overlay').remove();openTrainerModal(${t.id},true)"><i class="ti ti-edit"></i> Düzenle</button>
 <button class="btn btn-icon btn-danger" title="Sil" onclick="document.getElementById('trainer-view-overlay').remove();deleteTrainer(${t.id})"><i class="ti ti-trash"></i></button>
 </div>
 </div>`;
 document.body.appendChild(el);
 }
-function openTrainerModal(id) {
+// Düzenleme karttan açıldıysa "Geri" ve kaydet sonrası karta dönülür
+function egitmenFormGeri(){ const id=window._egitmenKartaDon; closeModal('trainer-modal'); if(id) openTrainerView(id); }
+function openTrainerModal(id, kartaDon) {
+window._egitmenKartaDon = (kartaDon && id) ? id : null;
+setTimeout(()=>{ const g=document.getElementById('trainer-modal-geri'); if(g) g.style.display=window._egitmenKartaDon?'':'none'; },0);
 document.getElementById('tr-id').value=id||'';
 document.getElementById('trainer-modal-title').textContent=id?'Eğitmen Düzenle':'Eğitmen Ekle';
 if(id){
@@ -6435,6 +6456,7 @@ document.getElementById('tr-color').value=t.color;
 document.getElementById('tr-rate-pct').value=(t.pct)||'';
 { const tip=dersBasiMi(t)?'ders':'yuzde'; document.querySelectorAll('input[name="tr-ucret-tipi"]').forEach(x=>x.checked=(x.value===tip)); document.getElementById('tr-ders-ucreti').value=t.dersUcreti||''; trUcretTipiGoster(); }
 document.getElementById('tr-online-pct').value=(t.onlinePct)||'';
+{ const gt=grupDersBasiMi(t)?'ders':'yuzde'; document.querySelectorAll('input[name="tr-grup-tipi"]').forEach(x=>x.checked=(x.value===gt)); document.getElementById('tr-grup-ucreti').value=t.grupDersUcreti||''; trGrupTipiGoster(); }
 document.getElementById('tr-gizli').checked=!!t.randevulariGizli;
 document.getElementById('tr-pin').value='';
 document.getElementById('tr-status').value=t.status||'aktif';
@@ -6449,6 +6471,7 @@ document.getElementById('tr-emergency-phone').value=t.emergencyPhone||'';
 } else {
 ['name','spec','phone','dob','tc','email','start-date','address','emergency-name','emergency-rel','emergency-phone'].forEach(f=>document.getElementById('tr-'+f).value='');
 document.getElementById('tr-color').value='1';
+document.querySelectorAll('input[name="tr-grup-tipi"]').forEach(x=>x.checked=(x.value==='yuzde')); document.getElementById('tr-grup-ucreti').value=''; trGrupTipiGoster();
 document.getElementById('tr-rate-pct').value='';
 document.querySelectorAll('input[name="tr-ucret-tipi"]').forEach(x=>x.checked=(x.value==='yuzde')); document.getElementById('tr-ders-ucreti').value=''; trUcretTipiGoster();
 document.getElementById('tr-online-pct').value='';
@@ -6472,6 +6495,8 @@ pct:parseFloat(document.getElementById('tr-rate-pct').value)||0,
 ucretTipi:((document.querySelector('input[name="tr-ucret-tipi"]:checked')||{}).value==='ders')?'ders':'yuzde',
 dersUcreti:parseFloat(document.getElementById('tr-ders-ucreti').value)||0,
 onlinePct:parseFloat(document.getElementById('tr-online-pct').value)||0,
+grupTipi:((document.querySelector('input[name="tr-grup-tipi"]:checked')||{}).value==='ders')?'ders':'yuzde',
+grupDersUcreti:parseFloat(document.getElementById('tr-grup-ucreti').value)||0,
 randevulariGizli:document.getElementById('tr-gizli').checked,
 status:statusVal,
 dob:tarihNormalize(document.getElementById('tr-dob').value),
@@ -6490,6 +6515,7 @@ if(d.tc && d.tc.length!==11){toast('TC Kimlik No 11 haneli olmalıdır.','error'
 if(id){const i=S.trainers.findIndex(t=>t.id==id);if(i>-1)S.trainers[i]={...S.trainers[i],...d};}
 else{d.id=yeniId();S.trainers.push(d);}
 save();closeModal('trainer-modal');renderTrainers();
+if(window._egitmenKartaDon){ const _k=window._egitmenKartaDon; window._egitmenKartaDon=null; setTimeout(()=>openTrainerView(_k),50); }
 visibleTrainers=new Set(S.trainers.map(t=>t.id));
 toast('Eğitmen kaydedildi.','success');
 }
@@ -6569,7 +6595,7 @@ return `<div class="card" style="margin-bottom:14px;border:1.5px solid #fdba74;b
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-weight:800;font-size:14px;color:#9a3412">🟠 Bekleyen Bakiyeler</div><div style="font-weight:800;color:#9a3412">${tlBicim(top)}</div></div>
 ${l.map(p=>{const ilk=(p.tahsilatlar||[]).map(t=>t.tarih).filter(Boolean).sort()[0]; const gun=ilk?Math.max(0,Math.round((new Date(localDate()+'T00:00:00')-new Date(ilk+'T00:00:00'))/86400000)):0;
 return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #fed7aa;flex-wrap:wrap">
-<div style="flex:1;min-width:150px"><div style="font-weight:700;font-size:13px">${p.member}</div><div style="font-size:11.5px;color:#9a3412">${tlBicim(odemeKalan(p))} kaldı · ${tlBicim(odemeAlinan(p))} / ${tlBicim(p.amount)} alındı${gun?` · ${gun} gündür`:''}</div></div>
+<div style="flex:1;min-width:150px"><div style="font-weight:700;font-size:13px">${p.member}</div><div style="font-size:12px;color:#9a3412;margin-top:2px">Kalan borç: <b>${tlBicim(odemeKalan(p))}</b></div><div style="font-size:11px;color:var(--text3)">Paket ${tlBicim(p.amount)} · Ödenen ${tlBicim(odemeAlinan(p))}${gun?` · ${gun} gündür bekliyor`:''}</div></div>
 <button class="btn btn-sm" onclick="bakiyeHatirlat(${p.id},event)"><i class="ti ti-brand-whatsapp"></i> Hatırlat</button>
 <button class="btn btn-sm" style="background:#059669;color:#fff;border-color:#059669" onclick="tahsilatEkle(${p.id},event)">+ Tahsilat</button>
 </div>`;}).join('')}
@@ -7363,6 +7389,9 @@ if(!dersUcretiGecerliMi(p, eventDate)) return 0;
 return p.amount / lessons;
 }
 // ── EĞİTMEN HAKEDİŞ ŞEKLİ: yüzde (varsayılan) ya da ders başı sabit ücret ──
+function grupDersBasiMi(t){ return !!t && t.grupTipi==='ders'; }
+function trGrupTipiGoster(){ const d=(document.querySelector('input[name="tr-grup-tipi"]:checked')||{}).value==='ders'; document.getElementById('tr-grup-ders-grup').style.display=d?'':'none'; document.getElementById('tr-grup-yuzde-grup').style.display=d?'none':''; }
+function grupOranYazisi(t){ return grupDersBasiMi(t) ? '₺'+(parseFloat(t.grupDersUcreti)||0).toLocaleString('tr-TR')+'/ders' : (t&&t.onlinePct?'%'+t.onlinePct:'—'); }
 function dersBasiMi(t){ return !!t && t.ucretTipi==='ders'; }
 function trUcretTipiGoster(){ const d=(document.querySelector('input[name="tr-ucret-tipi"]:checked')||{}).value==='ders'; document.getElementById('tr-ders-ucreti-grup').style.display=d?'':'none'; document.getElementById('tr-yuzde-grup').style.display=d?'none':''; }
 // Ders başı ücrete sayılır mı? Ücretsiz Ders paketiyle yapılan dersler sayılmaz
@@ -7529,7 +7558,7 @@ ${rows.map(({t,total,ciro,detail,lessonCount,grupDersSayisi,paid,odenmemisFark,c
 </div>
 <div>
 <div style="font-weight:700;font-size:14px">${t.name}</div>
-<div style="font-size:11px;color:var(--text3)">${lessonCount} ders · ${oranYazisi(t)}${grupDersSayisi?' · '+grupDersSayisi+' grup dersi (%'+(t.onlinePct||0)+')':''}</div>
+<div style="font-size:11px;color:var(--text3)">${lessonCount} ders · ${oranYazisi(t)}${grupDersSayisi?' · '+grupDersSayisi+' grup dersi ('+grupOranYazisi(t)+')':''}</div>
 </div>
 </div>
 <div style="display:flex;align-items:center;gap:10px">
@@ -8379,6 +8408,7 @@ const ucretli = onayli.filter(r=>!r.ucretsiz).length;
 const gelir = ucretli * (d.fiyat||0);
 const trainer = S.trainers.find(t=>t.name===d.egitmenAdi);
 const oran = (trainer && trainer.onlinePct) || 0;
+if(grupDersBasiMi(trainer)) return { onayliSayisi: onayli.length, ucretliSayisi: ucretli, gelir, trainer, oran: null, hakedis: parseFloat(trainer.grupDersUcreti)||0 };
 return { onayliSayisi: onayli.length, ucretliSayisi: ucretli, gelir, trainer, oran, hakedis: Math.round(gelir*oran)/100 };
 }
 function matDersKartHTML(d) {
