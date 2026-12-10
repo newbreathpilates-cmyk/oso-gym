@@ -44,8 +44,9 @@ header p{color:var(--ink-soft);font-size:14.5px;margin-top:8px}
 .btn-primary:disabled{background:#cbd5e1;cursor:not-allowed}
 .form{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--line-soft)}
 .form.show{display:block}
-.form input[type=checkbox]{width:20px!important;height:20px;padding:0;margin:0;accent-color:#2aa898}
-.form input:not([type=checkbox]){
+.form input[type=radio]{width:20px!important;height:20px;padding:0;margin:0;flex-shrink:0;accent-color:#2aa898}
+.form input[type=checkbox]{width:20px!important;height:20px;padding:0;margin:0;flex-shrink:0;accent-color:#2aa898}
+.form input:not([type=checkbox]):not([type=radio]){
   width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;
   margin-bottom:10px;font-family:'Work Sans',sans-serif;
 }
@@ -162,9 +163,12 @@ let LANG = localStorage.getItem('nbp_lang') === 'en' ? 'en' : 'tr';
 
 const I18N = {
   tr: {
-    ortoWarn: '⚠️ Bu ders ortopedik rahatsızlığı olanlar için uygun değildir.',
-    ortoCheck: 'Ortopedik bir rahatsızlığım (bel, boyun, diz, omuz vb.) yok.',
-    ortoAlert: 'Lütfen ortopedik rahatsızlığınız olmadığını onaylayın.',
+    hTitle: 'Sağlık durumunuz:',
+    hYok: 'Herhangi bir rahatsızlığım yok',
+    hVar: 'Rahatsızlığım var',
+    hSorumluluk: 'Grup dersine kendi isteğimle katılıyorum. Sağlık durumumla ilgili oluşabilecek her türlü sorumluluğun bana ait olduğunu kabul ediyorum.',
+    hAlertSec: 'Lütfen sağlık durumunuzu seçin.',
+    hAlertOnay: 'Kayıt için lütfen sorumluluk onayını işaretleyin.',
     subtitle: 'Yüz Yüze Ders Rezervasyonu',
     loading: 'Yükleniyor...',
     introNoEvent: 'Katılmak istediğiniz dersi seçin, bilgilerinizi bırakın.',
@@ -230,9 +234,12 @@ const I18N = {
     dateLocale: 'tr-TR'
   },
   en: {
-    ortoWarn: '⚠️ This class is not suitable for people with orthopedic conditions.',
-    ortoCheck: 'I have no orthopedic condition (back, neck, knee, shoulder, etc.).',
-    ortoAlert: 'Please confirm that you have no orthopedic condition.',
+    hTitle: 'Your health status:',
+    hYok: 'I have no health condition',
+    hVar: 'I have a health condition',
+    hSorumluluk: 'I am joining this group class of my own free will. I accept that any responsibility related to my health condition is my own.',
+    hAlertSec: 'Please select your health status.',
+    hAlertOnay: 'Please tick the responsibility confirmation to register.',
     subtitle: 'In-Person Class Reservation',
     loading: 'Loading...',
     introNoEvent: 'Choose the class you want to join and leave your details.',
@@ -500,7 +507,6 @@ function renderDersList() {
           <div class="date">${d.dersAdi || 'Mat Pilates'}</div>
           <div class="face-to-face-badge">${t('faceToFace')}</div>
           <div class="meta">${formatTrDate(d.tarih)} · ${d.saat} · ${d.egitmenAdi} · ${d.sure||45} ${LANG==='tr'?'dakika':'min'}</div>
-          ${d.ortopediUyari ? `<div style="margin-top:6px;padding:7px 10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;font-size:12.5px;color:#9a3412;font-weight:600">${t('ortoWarn')}</div>` : ''}
           <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=New+Breath+Pilates+Be%C5%9Fikta%C5%9F+%C4%B0stanbul" target="_blank" rel="noopener">${t('mapLink')}</a>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
@@ -518,7 +524,12 @@ function renderDersList() {
              ${d.fiyat>0 ? `<div class="form-price">${t('feePrefix')}${d.fiyat}${t('feeSuffix')}</div>` : ''}
              <input type="text" id="ad-${d.id}" placeholder="${t('namePlaceholder')}">
              <input type="tel" id="tel-${d.id}" placeholder="${t('phonePlaceholder')}">
-             ${d.ortopediUyari ? `<label style="display:flex;align-items:flex-start;gap:10px;margin:4px 0 12px;font-size:13.5px;color:var(--ink-soft);cursor:pointer;line-height:1.4"><input type="checkbox" id="orto-${d.id}" style="width:20px;height:20px;flex-shrink:0;margin:0"> <span>${t('ortoCheck')}</span></label>` : ''}
+             ${d.ortopediUyari ? `<div style="margin:2px 0 12px">
+               <div style="font-size:13px;font-weight:700;color:var(--ink);margin-bottom:6px">${t('hTitle')}</div>
+               <label style="display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px;color:var(--ink-soft);cursor:pointer"><input type="radio" name="saglik-${d.id}" value="yok" onchange="saglikDegis('${d.id}')"> ${t('hYok')}</label>
+               <label style="display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px;color:var(--ink-soft);cursor:pointer"><input type="radio" name="saglik-${d.id}" value="var" onchange="saglikDegis('${d.id}')"> ${t('hVar')}</label>
+               <label id="sorumluluk-wrap-${d.id}" style="display:none;align-items:flex-start;gap:10px;margin-top:6px;padding:10px 12px;background:#f6faf8;border:1px solid var(--line);border-radius:8px;font-size:13px;color:var(--ink-soft);cursor:pointer;line-height:1.45"><input type="checkbox" id="sorumluluk-${d.id}" style="margin-top:1px"> <span>${t('hSorumluluk')}</span></label>
+             </div>` : ''}
              <button class="btn btn-primary" onclick="rezervasyonYap('${d.id}')">${t('send')}</button>
            </div>
            <div class="success" id="success-${d.id}" style="display:none"></div>`
@@ -542,6 +553,12 @@ onSnapshot(REZ_COL, (snap) => {
   });
   renderDersList();
 });
+
+window.saglikDegis = function(id) {
+  const v = (document.querySelector('input[name="saglik-'+id+'"]:checked')||{}).value;
+  const w = document.getElementById('sorumluluk-wrap-'+id);
+  if(w) w.style.display = v==='var' ? 'flex' : 'none';
+};
 
 window.toggleForm = function(id) {
   const f = document.getElementById('form-'+id);
@@ -569,8 +586,12 @@ window.rezervasyonYap = async function(dersId) {
   const tel = telEl.value.trim();
   if(!ad || !tel) { alert(t('alertFillFields')); return; }
   const dersBilgi = window._dersCache[dersId];
-  const ortoEl = document.getElementById('orto-'+dersId);
-  if(dersBilgi && dersBilgi.ortopediUyari && !(ortoEl && ortoEl.checked)) { alert(t('ortoAlert')); return; }
+  let saglik = null;
+  if(dersBilgi && dersBilgi.ortopediUyari) {
+    saglik = (document.querySelector('input[name="saglik-'+dersId+'"]:checked')||{}).value;
+    if(!saglik) { alert(t('hAlertSec')); return; }
+    if(saglik==='var' && !document.getElementById('sorumluluk-'+dersId).checked) { alert(t('hAlertOnay')); return; }
+  }
   const temizTel = tel.replace(/\D/g,'');
   const mevcutRez = ((window._rezByDers[dersId])||[]).find(r =>
     (r.durum === 'beklemede' || r.durum === 'onaylandi') &&
@@ -606,7 +627,7 @@ window.rezervasyonYap = async function(dersId) {
       adSoyad: ad,
       telefon: tel,
       durum: 'beklemede',
-      ...(dersBilgi && dersBilgi.ortopediUyari ? { ortopediOnay: true } : {}),
+      ...(saglik ? { saglik: saglik, ...(saglik==='var' ? { sorumlulukOnay: true } : {}) } : {}),
       kayitTarihi: new Date().toISOString()
     });
     const card = document.querySelector(`[data-ders-id="${dersId}"]`);
