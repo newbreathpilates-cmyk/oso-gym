@@ -441,7 +441,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.09-1</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.10-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -1096,6 +1096,9 @@ Yukarıdaki üyelik kurallarını okudum ve kabul ediyorum.
 </div>
 </div>
 </div>
+<label style="display:flex;align-items:center;gap:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:12px;margin-bottom:12px;cursor:pointer;font-size:13.5px;font-weight:600;color:#9a3412">
+<input type="checkbox" id="md-ortopedi" style="width:20px;height:20px;flex-shrink:0"> 🩺 Ortopedik rahatsızlığı olanlar katılamaz
+</label>
 </div>
 <div class="modal-footer">
 <button class="btn" onclick="closeModal('mat-ders-modal');if(currentPage!=='mat-dersleri')navigateTo('mat-dersleri')">İptal</button>
@@ -8471,6 +8474,7 @@ return `<div style="display:flex;justify-content:space-between;align-items:cente
 <div>
 <div style="font-weight:600;font-size:13px">${r.adSoyad}${ucretsizBadge}</div>
 <div style="font-size:11px;color:var(--text3)">${r.telefon} · ${rDurumBadge}</div>
+${r.ortopediOnay?'<div style="font-size:10.5px;color:#065f46;margin-top:1px">🩺 Ortopedik rahatsızlığı yok (onayladı)</div>':''}
 ${kayitZamani?`<div style="font-size:10px;color:var(--text3);margin-top:1px">🕐 Kayıt: ${kayitZamani}</div>`:''}
 </div>
 <div style="display:flex;gap:6px">
@@ -8653,6 +8657,7 @@ sel.value = d.egitmenAdi;
 document.getElementById('md-kapasite').value = d.kapasite;
 document.getElementById('md-minkisi').value = d.minKisi;
 document.getElementById('md-fiyat').value = d.fiyat;
+document.getElementById('md-ortopedi').checked = !!d.ortopediUyari;
 }
 } else {
 document.getElementById('md-dersadi').value = 'Mat Pilates';
@@ -8662,6 +8667,7 @@ document.getElementById('md-sure').value = 45;
 document.getElementById('md-kapasite').value = 5;
 document.getElementById('md-minkisi').value = 3;
 document.getElementById('md-fiyat').value = 500;
+document.getElementById('md-ortopedi').checked = true;
 }
 openModal('mat-ders-modal');
 }
@@ -8677,9 +8683,11 @@ egitmenAdi: document.getElementById('md-egitmen').value,
 kapasite: parseInt(document.getElementById('md-kapasite').value)||5,
 minKisi: parseInt(document.getElementById('md-minkisi').value)||3,
 fiyat: fiyatRaw==='' ? 500 : Math.max(0, parseFloat(fiyatRaw)||0), // 0 = ücretsiz ders, geçerli bir değer
-durum: 'acik'
+durum: 'acik',
+ortopediUyari: document.getElementById('md-ortopedi').checked
 };
 if(!data.tarih || !data.saat || !data.egitmenAdi) { toast('Tarih, saat ve eğitmen zorunludur.','error'); return; }
+if(data.minKisi > data.kapasite) { toast('Min. kişi ('+data.minKisi+') kapasiteden ('+data.kapasite+') büyük olamaz.','error'); return; }
 const p = id ? window.matDersGuncelle(id, data) : window.matDersEkle(data);
 p.then(function(){
 closeModal('mat-ders-modal');
