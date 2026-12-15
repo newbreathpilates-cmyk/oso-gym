@@ -441,7 +441,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.15-2</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.15-3</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -1760,7 +1760,21 @@ img.onerror = function(){ res(dataUrl); };
 img.src = dataUrl;
 }); }
 let _imzaDinleyici = null, _imzaTasimaCalisiyor = false;
+// Eğitmen bildirimleri birikip yer kaplamasın: görülmüş ve 7 günden eski olanlar, ya da 30 günden eskiler silinir
+function bildirimleriTemizle(){
+const L = S.trainerNotifications||[]; if(!L.length) return false;
+const simdi = Date.now();
+const kalan = L.filter(n=>{ const yas = (simdi - new Date(n.date||0).getTime())/86400000; if(isNaN(yas)) return false; return n.seen ? yas < 7 : yas < 30; });
+if(kalan.length === L.length) return false;
+S.trainerNotifications = kalan; return true;
+}
+function veriTemizligiBaslat(){
+if(!currentUser || currentUser.role!=='owner') return;
+if(bildirimleriTemizle()) save();
+imzalariTasi();
+}
 function imzaDinlemeBaslat(){
+setTimeout(veriTemizligiBaslat, 800);
 if(_imzaDinleyici || !window.imzalariDinle) return;
 _imzaDinleyici = window.imzalariDinle(function(o){
 window._imzalar = Object.assign({}, window._imzalar, o); _imzaOnbellekYaz();
@@ -1785,7 +1799,7 @@ if(g && g.signature === m.signature) { g.imzaId = iid; delete g.signature; tasin
 } catch(e){ hata = e; break; }
 }
 _imzaOnbellekYaz();
-if(hata && String(hata.code||'').includes('permission')) {
+if(hata) {
 // Ayrı koleksiyona yazma izni yoksa: imzaları en azından küçültüp üyede bırak
 for(const m of S.members){ if(m && typeof m.signature==='string' && m.signature.startsWith('data:image/png')) { m.signature = await imzaKucult(m.signature); } }
 }
@@ -2171,6 +2185,7 @@ function enterApp() {
 document.getElementById('login-screen').style.display = 'none';
 document.getElementById('app').style.display = 'block';
 buildSidebar();
+setTimeout(()=>{ try { veriTemizligiBaslat(); } catch(e){} }, 2500);
 // Eğitmen girince sadece kendisi görünsün, işletme sahibi herkesi görsün
 if(currentUser.role === 'trainer') {
 visibleTrainers = new Set([currentUser.trainerId]);
