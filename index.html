@@ -441,7 +441,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.10-4</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.15-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -1737,6 +1737,30 @@ return degisti;
 function _yerelSakla() { try { localStorage.setItem('pilates_v3', JSON.stringify(S)); } catch(e){} }
 let _kayitCalisiyor = false, _kayitTekrar = false, _kayitZamanlayici = null, _cevrimdisiUyari = false;
 let _sonYedekSaati = null;
+// ── KAYIT HATASI TEŞHİSİ ── kaydın neden buluta gidemediğini açıkça gösterir
+const BULUT_SINIR = 1048576; // Firestore tek belge sınırı (1 MB)
+function _veriBoyutu(json){ try { return new Blob([json]).size; } catch(e){ return (json||'').length; } }
+function kayitHataSebebi(e, boyut){
+const kod = String((e&&e.code)||''), m = String((e&&e.message)||e||'').toLowerCase();
+if(boyut > BULUT_SINIR - 2000 || m.includes('exceeds the maximum') || m.includes('maximum allowed size') || m.includes('too large')) return 'Veri boyutu bulut sınırını (1 MB) aştı'+(boyut > BULUT_SINIR - 2000 ? ' ('+Math.round(boyut/1024)+' KB)' : '')+'.';
+if(kod.includes('resource-exhausted') || m.includes('quota')) return 'Firebase günlük kullanım kotası doldu.';
+if(kod.includes('permission-denied')) return 'Bulut yetki hatası (izin reddedildi).';
+if(kod.includes('aborted') || kod.includes('failed-precondition')) return 'Aynı anda çok fazla cihaz kayıt yaptı, tekrar deneniyor.';
+if(kod.includes('unavailable') || kod.includes('deadline') || !navigator.onLine) return 'İnternet bağlantısı yok.';
+return 'Bilinmeyen hata ('+(kod||m.slice(0,60))+').';
+}
+function baglantiDurumuHTML(){
+const boyut = _veriBoyutu(JSON.stringify(S));
+const yuzde = Math.round(boyut/BULUT_SINIR*100);
+const d = window._kayitDurumu;
+const renk = yuzde>=90?'#b91c1c':yuzde>=75?'#b45309':'#065f46';
+const saat = z => new Date(z).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+return `<div style="font-size:13px;line-height:1.8">
+<div>Veri boyutu: <b style="color:${renk}">${Math.round(boyut/1024)} KB / 1024 KB (%${yuzde})</b></div>
+<div>Son kayıt: ${!d?'<span style="color:var(--text3)">Bu oturumda henüz kayıt yapılmadı</span>':d.ok?'<b style="color:#065f46">✓ Başarılı</b> · '+saat(d.zaman):'<b style="color:#b91c1c">✗ '+d.sebep+'</b> · '+saat(d.zaman)}</div>
+${d&&!d.ok?`<div style="font-size:11px;color:var(--text3);word-break:break-all">Teknik: ${String(d.kod||'').replace(/</g,'&lt;')} ${String(d.mesaj||'').slice(0,160).replace(/</g,'&lt;')}</div>`:''}
+</div>`;
+}
 function guvenliKaydet() {
 idOnar(S);
 _yerelSakla();
@@ -1762,6 +1786,7 @@ sonuc._rev = Math.max(uzakRev, tabanRev) + 1;
 return sonuc;
 }).then(function(yazilan){
 _cevrimdisiUyari = false;
+window._kayitDurumu = { ok:true, zaman:new Date().toISOString(), boyut:_veriBoyutu(gonderilen) };
 tabanAyarla(yazilan);
 const simdiki = JSON.stringify(S);
 if(simdiki === gonderilen) {
@@ -1780,7 +1805,10 @@ const saat = new Date().toISOString().slice(0,13);
 if(saat !== _sonYedekSaati && window.firebaseYedekle) { _sonYedekSaati = saat; window.firebaseYedekle(yazilan); }
 }).catch(function(e){
 console.error('Kayıt yapılamadı, tekrar denenecek:', e);
-if(!_cevrimdisiUyari) { _cevrimdisiUyari = true; try { toast('⚠️ Bağlantı yok — değişiklik bu cihazda bekliyor, bağlantı gelince otomatik kaydedilecek.','error'); } catch(_){} }
+const boyut = _veriBoyutu(gonderilen);
+const sebep = kayitHataSebebi(e, boyut);
+window._kayitDurumu = { ok:false, zaman:new Date().toISOString(), boyut, sebep, kod:(e&&(e.code||e.name))||'', mesaj:(e&&e.message)||String(e) };
+if(!_cevrimdisiUyari) { _cevrimdisiUyari = true; try { toast('⚠️ Kaydedilemedi: '+sebep+' Değişiklik bu cihazda bekliyor. (Dışa Aktar → Bağlantı Durumu)','error'); } catch(_){} }
 clearTimeout(_kayitZamanlayici);
 _kayitZamanlayici = setTimeout(guvenliKaydet, 5000);
 }).finally(function(){
@@ -8773,6 +8801,10 @@ return d.toLocaleDateString('tr-TR', {day:'numeric', month:'long', weekday:'long
 }
 function renderExport() {
 document.getElementById('page-content').innerHTML=`
+<div class="card" style="margin-bottom:14px">
+<div class="card-title">📶 Bağlantı Durumu</div>
+${baglantiDurumuHTML()}
+</div>
 <div class="card" style="margin-bottom:14px;border:1.5px solid #bfdbfe">
 <div class="card-title">☁️ Otomatik Bulut Yedekleri</div>
 <p style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.7">Sistem her saat başı verilerin bir kopyasını otomatik olarak buluta kaydeder ve son 14 günü saklar. Bir sorun olursa istediğiniz saate geri dönebilirsiniz.</p>
