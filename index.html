@@ -441,7 +441,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.15-1</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.15-2</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -1350,6 +1350,9 @@ const eski = new Date(n.getTime() - 14*86400000).toISOString().slice(0,13).repla
 try { await deleteDoc(doc(db, 'osogymYedek', eski)); } catch(e) {}
 } catch(e) { console.error('Yedek alınamadı:', e); }
 };
+// ── İMZALAR AYRI KOLEKSİYONDA ── (ana kayıt 1 MB sınırına takılmasın diye)
+window.imzaKaydetBulut = async function(id, data) { await setDoc(doc(db, 'osogymImza', id), { data: data, zaman: new Date().toISOString() }); };
+window.imzalariDinle = function(cb) { return onSnapshot(collection(db, 'osogymImza'), function(snap){ const o = {}; snap.forEach(function(d){ o[d.id] = d.data().data; }); cb(o); }, function(err){ console.error('İmzalar okunamadı:', err); }); };
 window.firebaseYedekListesi = async function() {
 const snap = await getDocs(query(YEDEK_COL, orderBy('zaman','desc'), limit(400)));
 return snap.docs.map(d=>({ id:d.id, ...d.data() }));
@@ -1737,6 +1740,59 @@ return degisti;
 function _yerelSakla() { try { localStorage.setItem('pilates_v3', JSON.stringify(S)); } catch(e){} }
 let _kayitCalisiyor = false, _kayitTekrar = false, _kayitZamanlayici = null, _cevrimdisiUyari = false;
 let _sonYedekSaati = null;
+// ── İMZA DEPOSU ── İmzalar ana veride değil, ayrı bulut koleksiyonunda (osogymImza) tutulur; üyede sadece imzaId kalır.
+window._imzalar = (function(){ try { return JSON.parse(localStorage.getItem('pilates_imzalar')||'{}'); } catch(e){ return {}; } })();
+function _imzaOnbellekYaz(){ try { localStorage.setItem('pilates_imzalar', JSON.stringify(window._imzalar)); } catch(e){} }
+function imzaSrc(m){ if(!m) return ''; if(m.signature) return m.signature; return (m.imzaId && window._imzalar[m.imzaId]) || ''; }
+function _yeniImzaId(){ return 'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+// Data URL imzayı beyaz zeminli küçük JPEG'e çevirir (çok daha az yer kaplar)
+function imzaKucult(dataUrl){ return new Promise(function(res){
+if(!dataUrl || !/^data:image/.test(dataUrl)) return res(dataUrl);
+const img = new Image();
+img.onload = function(){ try {
+const o = Math.min(1, 480/img.width, 200/img.height);
+const c = document.createElement('canvas'); c.width = Math.max(1,Math.round(img.width*o)); c.height = Math.max(1,Math.round(img.height*o));
+const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+const j = c.toDataURL('image/jpeg', 0.72);
+res(j.length < dataUrl.length ? j : dataUrl);
+} catch(e){ res(dataUrl); } };
+img.onerror = function(){ res(dataUrl); };
+img.src = dataUrl;
+}); }
+let _imzaDinleyici = null, _imzaTasimaCalisiyor = false;
+function imzaDinlemeBaslat(){
+if(_imzaDinleyici || !window.imzalariDinle) return;
+_imzaDinleyici = window.imzalariDinle(function(o){
+window._imzalar = Object.assign({}, window._imzalar, o); _imzaOnbellekYaz();
+setTimeout(imzalariTasi, 500);
+});
+}
+// Üyelerin içindeki eski imzaları ayrı koleksiyona taşır; buluta yazılması kesinleşmeden üyeden silmez.
+async function imzalariTasi(){
+if(_imzaTasimaCalisiyor || !currentUser || currentUser.role!=='owner' || !window.imzaKaydetBulut) return;
+const tasinacak = S.members.filter(m=>m && typeof m.signature==='string' && m.signature.startsWith('data:'));
+if(!tasinacak.length) return;
+_imzaTasimaCalisiyor = true;
+let tasinan = 0, hata = null;
+for(const m of tasinacak){
+try {
+const kucuk = await imzaKucult(m.signature);
+const iid = m.imzaId || _yeniImzaId();
+await window.imzaKaydetBulut(iid, kucuk);
+window._imzalar[iid] = kucuk;
+const g = S.members.find(x=>x.id===m.id);
+if(g && g.signature === m.signature) { g.imzaId = iid; delete g.signature; tasinan++; }
+} catch(e){ hata = e; break; }
+}
+_imzaOnbellekYaz();
+if(hata && String(hata.code||'').includes('permission')) {
+// Ayrı koleksiyona yazma izni yoksa: imzaları en azından küçültüp üyede bırak
+for(const m of S.members){ if(m && typeof m.signature==='string' && m.signature.startsWith('data:image/png')) { m.signature = await imzaKucult(m.signature); } }
+}
+_imzaTasimaCalisiyor = false;
+if(tasinan || hata) save();
+console.log('İmza taşıma: '+tasinan+' taşındı'+(hata?' · hata: '+(hata.code||hata.message):''));
+}
 // ── KAYIT HATASI TEŞHİSİ ── kaydın neden buluta gidemediğini açıkça gösterir
 const BULUT_SINIR = 1048576; // Firestore tek belge sınırı (1 MB)
 function _veriBoyutu(json){ try { return new Blob([json]).size; } catch(e){ return (json||'').length; } }
@@ -1757,6 +1813,7 @@ const renk = yuzde>=90?'#b91c1c':yuzde>=75?'#b45309':'#065f46';
 const saat = z => new Date(z).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 return `<div style="font-size:13px;line-height:1.8">
 <div>Veri boyutu: <b style="color:${renk}">${Math.round(boyut/1024)} KB / 1024 KB (%${yuzde})</b></div>
+<div style="font-size:11px;color:var(--text3)">En büyük bölümler: ${Object.keys(S).filter(k=>k!=='_rev').map(k=>[k,_veriBoyutu(JSON.stringify(S[k]))]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,b])=>k+' '+Math.round(b/1024)+' KB').join(' · ')}${S.members.some(m=>m&&m.signature)?' · üye imzaları '+Math.round(S.members.reduce((t,m)=>t+((m&&m.signature)||'').length,0)/1024)+' KB':''}</div>
 <div>Son kayıt: ${!d?'<span style="color:var(--text3)">Bu oturumda henüz kayıt yapılmadı</span>':d.ok?'<b style="color:#065f46">✓ Başarılı</b> · '+saat(d.zaman):'<b style="color:#b91c1c">✗ '+d.sebep+'</b> · '+saat(d.zaman)}</div>
 ${d&&!d.ok?`<div style="font-size:11px;color:var(--text3);word-break:break-all">Teknik: ${String(d.kod||'').replace(/</g,'&lt;')} ${String(d.mesaj||'').slice(0,160).replace(/</g,'&lt;')}</div>`:''}
 </div>`;
@@ -4889,13 +4946,14 @@ toggleGroupMembers();
 openModal('member-modal');
 setTimeout(()=>{
 initSignature();
+_imzaDegisti = false;
 if(signatureCanvas && signatureCtx) {
 // Önce temizle
 signatureCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
 // Sonra bu üyenin imzasını yükle
 if(id) {
 const m = S.members.find(x=>x.id===parseInt(id));
-if(m && m.signature) {
+if(imzaSrc(m)) {
 const img = new Image();
 img.onload = () => {
 signatureCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
@@ -4903,7 +4961,7 @@ signatureCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
 const _cw=signatureCanvas.width, _ch=signatureCanvas.height, _o=Math.min(_cw/img.width, _ch/img.height);
 signatureCtx.drawImage(img, (_cw-img.width*_o)/2, (_ch-img.height*_o)/2, img.width*_o, img.height*_o);
 };
-img.src = m.signature;
+img.src = imzaSrc(m);
 }
 }
 }
@@ -5496,6 +5554,7 @@ updateFatEstimate();
 }
 // ── DİJİTAL İMZA ──
 let signatureDrawing = false;
+let _imzaDegisti = false;
 let signatureCanvas = null;
 let signatureCtx = null;
 function initSignature() {
@@ -5522,15 +5581,16 @@ const clientX = e.touches ? e.touches[0].clientX : e.clientX;
 const clientY = e.touches ? e.touches[0].clientY : e.clientY;
 return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
 }
-signatureCanvas.addEventListener('mousedown', e => { signatureDrawing=true; const p=getPos(e); signatureCtx.beginPath(); signatureCtx.moveTo(p.x,p.y); });
+signatureCanvas.addEventListener('mousedown', e => { signatureDrawing=true; _imzaDegisti=true; const p=getPos(e); signatureCtx.beginPath(); signatureCtx.moveTo(p.x,p.y); });
 signatureCanvas.addEventListener('mousemove', e => { if(!signatureDrawing) return; const p=getPos(e); signatureCtx.lineTo(p.x,p.y); signatureCtx.stroke(); });
 signatureCanvas.addEventListener('mouseup', () => signatureDrawing=false);
 signatureCanvas.addEventListener('mouseleave', () => signatureDrawing=false);
-signatureCanvas.addEventListener('touchstart', e => { e.preventDefault(); signatureDrawing=true; const p=getPos(e); signatureCtx.beginPath(); signatureCtx.moveTo(p.x,p.y); }, {passive:false});
+signatureCanvas.addEventListener('touchstart', e => { e.preventDefault(); signatureDrawing=true; _imzaDegisti=true; const p=getPos(e); signatureCtx.beginPath(); signatureCtx.moveTo(p.x,p.y); }, {passive:false});
 signatureCanvas.addEventListener('touchmove', e => { e.preventDefault(); if(!signatureDrawing) return; const p=getPos(e); signatureCtx.lineTo(p.x,p.y); signatureCtx.stroke(); }, {passive:false});
 signatureCanvas.addEventListener('touchend', () => signatureDrawing=false);
 }
 function clearSignature() {
+_imzaDegisti = true;
 if(!signatureCanvas||!signatureCtx) return;
 signatureCtx.clearRect(0,0,signatureCanvas.width,signatureCanvas.height);
 }
@@ -5557,7 +5617,8 @@ const id=document.getElementById('m-id').value;
 const yeniOlcum = getNewOlcum();
 const d={name:document.getElementById('m-name').value.trim(),surname:document.getElementById('m-surname').value.trim(),phone:telKaydet(document.getElementById('m-phone').value),email:document.getElementById('m-email').value.trim(),il:document.getElementById('m-il').value.trim(),ilce:document.getElementById('m-ilce').value.trim(),adres:document.getElementById('m-adres').value.trim(),gender:document.getElementById('m-gender').value,yas:document.getElementById('m-yas').value||'',dob:document.getElementById('m-dob').value||'',status:document.getElementById('m-status').value,note:document.getElementById('m-note').value.trim(),emergencyName:document.getElementById('m-emergency-name').value.trim(),emergencyRel:document.getElementById('m-emergency-rel').value.trim(),emergencyPhone:telKaydet(document.getElementById('m-emergency-phone').value),rulesAccepted:document.getElementById('m-rules-accepted').checked,
 saglik:getHealthForm(),kanGrubu:document.getElementById('m-kan-grubu').value||'',healthAccepted:document.getElementById('m-health-accepted').checked,healthNotes:document.getElementById('m-health-notes').value.trim(),
-postur:getPosturData(),signature:getSignatureData()};
+postur:getPosturData()};
+const _yeniImza = _imzaDegisti ? getSignatureData() : undefined; // undefined: imzaya dokunulmadı
 if(!d.name||!d.surname){toast('Ad ve soyad zorunludur.','error');return;}
 const isNew = !id;
 if(isNew && !d.rulesAccepted){toast('Üyelik kuralları kabul edilmelidir.','error');return;}
@@ -5585,6 +5646,15 @@ S.members[i]={...existing,...d};
 d.id=yeniId();d.used=0;d.package='';d.start='';d.kayitTarihi=localDate();
 d.olcumGecmis = yeniOlcum ? [yeniOlcum] : [];
 S.members.push(d);
+}
+const _uye = id ? S.members.find(m=>m.id==id) : S.members[S.members.length-1];
+if(_uye && _yeniImza !== undefined) {
+if(!_yeniImza) { delete _uye.signature; delete _uye.imzaId; }
+else {
+// İmza önce üyede durur (kaybolmasın), arka planda küçültülüp ayrı koleksiyona taşınır
+_uye.signature = _yeniImza; delete _uye.imzaId;
+setTimeout(imzalariTasi, 300);
+}
 }
 save();closeModal('member-modal');renderMembers();
 toast(yeniOlcum?'Üye kaydedildi — ölçüm eklendi. ✓':'Üye kaydedildi.','success');
@@ -5767,7 +5837,7 @@ const imzaHTML = '<div style="margin-top:12px;padding:12px;background:#f0fdf8;bo
 '<div style="font-size:20px;margin-top:8px"><b>'+m.name+' '+m.surname+'</b> · '+(m.start||new Date().toLocaleDateString('tr-TR'))+'<br>'+
 (m.rulesAccepted?'<span style="color:#059669">✓ Kurallar kabul edildi</span> ':'')+
 (m.healthAccepted?'<span style="color:#059669">✓ Sağlık formu onaylandı</span>':'')+'</div></div>'+
-(m.signature?'<img src="'+m.signature+'" style="width:180px;height:66px;object-fit:contain;border:1px solid #a7f3d0;background:white;padding:3px;border-radius:4px">':'')+'</div>';
+(imzaSrc(m)?'<img src="'+imzaSrc(m)+'" style="width:180px;height:66px;object-fit:contain;border:1px solid #a7f3d0;background:white;padding:3px;border-radius:4px">':'')+'</div>';
 const _minor = isMinorMember(m.dob, m.yas);
 const bfSrc = _minor ? null : (function(){ for(let i=gecmis.length-1;i>=0;i--){ const r=calcNavyBF(gecmis[i], m.gender); if(r) return {o:gecmis[i], r:r}; } return null; })();
 const bfHTML = bfSrc ? (function(){
@@ -6186,11 +6256,11 @@ ${m.note?`
 <div class="section-title">Notlar</div>
 <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:10px 12px;font-size:12px">${m.note}</div>
 </div>`:''}
-${m.signature?`
+${imzaSrc(m)?`
 <div class="section">
 <div class="section-title">İmza</div>
 <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:10px;display:inline-block">
-<img src="${m.signature}" style="max-width:300px;height:100px;object-fit:contain">
+<img src="${imzaSrc(m)}" style="max-width:300px;height:100px;object-fit:contain">
 </div>
 <div style="font-size:10px;color:#9e9e96;margin-top:4px">${m.name} ${m.surname} — Dijital İmza</div>
 </div>`:''}
@@ -6254,10 +6324,10 @@ Sağlık formundaki bilgilerin doğru ve eksiksiz olduğunu beyan ederim.
 ${m.healthAccepted?' &nbsp;|&nbsp; Sağlık Formu: <span style="color:#059669;font-weight:700">✓ Onaylandı</span>':''}
 </div>
 </div>
-${m.signature?`<div style="flex-shrink:0;text-align:center">
+${imzaSrc(m)?`<div style="flex-shrink:0;text-align:center">
 <div style="font-size:10px;color:#6b7280;margin-bottom:4px;font-weight:600">İMZA</div>
 <div style="border:1px solid #a7f3d0;border-radius:6px;padding:6px;background:white">
-<img src="${m.signature}" style="width:180px;height:70px;object-fit:contain;display:block">
+<img src="${imzaSrc(m)}" style="width:180px;height:70px;object-fit:contain;display:block">
 </div>
 <div style="font-size:9px;color:#6b7280;margin-top:3px">Dijital İmza</div>
 </div>`:'<div style="flex-shrink:0;width:180px;border:1px solid #a7f3d0;border-radius:6px;padding:6px;background:white;height:82px;display:flex;align-items:center;justify-content:center"><span style="font-size:10px;color:#9e9e96">İmza atılmadı</span></div>'}
@@ -9068,6 +9138,7 @@ populateTrainerSelect();
 if(currentUser) navigateTo(currentPage);
 else restoreSession(); // Sayfa yenilenince oturumu geri yükle
 setTimeout(kurtarmaKontrol, 1200);
+setTimeout(imzaDinlemeBaslat, 1500);
 } else if(!currentUser) {
 restoreSession();
 }
@@ -9076,6 +9147,7 @@ if(window._firebaseReady && window._firebaseData) {
 bulutVerisineGec();
 restoreSession();
 setTimeout(kurtarmaKontrol, 1200);
+setTimeout(imzaDinlemeBaslat, 1500);
 }
 </script>
 <script>
