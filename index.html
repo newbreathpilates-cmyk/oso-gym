@@ -441,7 +441,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.15-3</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.17-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -8376,9 +8376,14 @@ const banka=cat==='Kredi Kartı'?document.getElementById('g-banka').value:'';
 const d={category:cat,yer,banka,amount:parseFloat(document.getElementById('g-amount').value)||0,date:document.getElementById('g-date').value,note:document.getElementById('g-note').value.trim()};
 if((d.amount===undefined||d.amount===null||d.amount==='' )||!d.date){toast('Tutar ve tarih zorunludur.','error');return;}
 if(eid){const i=S.giderler.findIndex(g=>g.id===parseInt(eid));if(i>-1)S.giderler[i]={...S.giderler[i],...d};}
-else{d.id=yeniId();S.giderler.push(d);}
+else{
+d.id=yeniId();
+// Bugün veya geçmiş tarihli gider ödenmiş sayılır; ileri tarihli olan "ödenecek" kalır
+if(d.date<=localDate()){ d.odendi=true; d.odendiTarih=d.date; }
+S.giderler.push(d);
+}
 save();closeModal('gider-modal');renderGiderler();
-toast(eid?'Gider güncellendi.':'Gider eklendi.','success');
+toast(eid?'Gider güncellendi.':(d.odendi?'Gider eklendi — ödendi ✓':'Gider eklendi — ödenecek olarak bekliyor ⏳'),'success');
 }
 function deleteGider(id) {
 if(!confirm('Bu gideri silmek istediğinizden emin misiniz?')) return;
