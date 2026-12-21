@@ -441,7 +441,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.17-4</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.21-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -1184,7 +1184,7 @@ Yukarıdaki üyelik kurallarını okudum ve kabul ediyorum.
 <div class="modal-overlay" id="yoklama-modal">
 <div class="modal" style="width:460px">
 <div class="modal-header">
-<div class="modal-title" id="yoklama-modal-title">Ders Tamamlandı</div>
+<div class="modal-title" id="yoklama-modal-title">Ders Onayı</div>
 <button class="btn btn-icon" onclick="closeModal('yoklama-modal')"><i class="ti ti-x"></i></button>
 </div>
 <div class="modal-body" id="yoklama-modal-body"></div>
@@ -1740,6 +1740,26 @@ return degisti;
 function _yerelSakla() { try { localStorage.setItem('pilates_v3', JSON.stringify(S)); } catch(e){} }
 let _kayitCalisiyor = false, _kayitTekrar = false, _kayitZamanlayici = null, _cevrimdisiUyari = false;
 let _sonYedekSaati = null;
+// ── TARİH GÖSTERİMİ ── Ekranda görünen tüm 2026-12-21 biçimli tarihler 21.12.2026 olarak gösterilir.
+// (Veri değişmez; sadece ekrandaki yazı çevrilir. Giriş kutuları ve kod dokunulmaz.)
+function tarihMetni(t){ return String(t==null?'':t).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3.$2.$1'); }
+(function(){
+const ATLA = {SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,NOSCRIPT:1};
+const RE = /\b\d{4}-\d{2}-\d{2}\b/;
+function dugum(n){
+if(n.nodeType===3){ const p=n.parentNode; if(p && !ATLA[p.nodeName] && !(p.isContentEditable) && RE.test(n.nodeValue)) n.nodeValue = tarihMetni(n.nodeValue); return; }
+if(n.nodeType!==1 || ATLA[n.nodeName]) return;
+const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+const L=[]; while(w.nextNode()) L.push(w.currentNode);
+L.forEach(dugum);
+}
+function basla(){
+dugum(document.body);
+new MutationObserver(function(ms){ ms.forEach(function(m){ if(m.type==='characterData') dugum(m.target); else m.addedNodes.forEach(dugum); }); })
+.observe(document.body,{childList:true,subtree:true,characterData:true});
+}
+if(document.body) basla(); else document.addEventListener('DOMContentLoaded', basla);
+})();
 // ── İMZA DEPOSU ── İmzalar ana veride değil, ayrı bulut koleksiyonunda (osogymImza) tutulur; üyede sadece imzaId kalır.
 window._imzalar = (function(){ try { return JSON.parse(localStorage.getItem('pilates_imzalar')||'{}'); } catch(e){ return {}; } })();
 function _imzaOnbellekYaz(){ try { localStorage.setItem('pilates_imzalar', JSON.stringify(window._imzalar)); } catch(e){} }
@@ -4643,7 +4663,7 @@ function tebrikGonder(id){
 const m = S.members.find(x=>String(x.id)===String(id)); if(!m) return;
 const metin = document.getElementById('tebrik-metin').value;
 let tel = String(m.phone||'').replace(/\D/g,''); if(tel.startsWith('0')) tel='90'+tel.slice(1); else if(tel.length===10) tel='90'+tel;
-window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(metin), '_blank');
+window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(tarihMetni(metin)), '_blank');
 document.getElementById('tebrik-overlay')?.remove();
 tebrikIsaretle(id,'gonderildi');
 }
@@ -5704,6 +5724,7 @@ const fr=document.createElement('iframe');
 fr.style.cssText='position:fixed;left:-12000px;top:0;width:760px;height:1123px;border:0';
 document.body.appendChild(fr);
 try{
+html = String(html).replace(/>([^<]+)</g, function(_,t){ return '>'+tarihMetni(t)+'<'; });
 const d=fr.contentDocument; d.open(); d.write(html); d.close();
 // Ölçüm ve çizim aynı genişlikte olsun (telefonun ekran genişliği karışmasın)
 const _st=d.createElement('style'); _st.textContent='html,body{width:760px!important;max-width:none!important;min-width:760px!important}html{overflow:visible!important}'; d.head.appendChild(_st);
@@ -5995,7 +6016,7 @@ let msg = '';
 if(type==='member') {
 msg = `Merhaba ${m.name} 👋\n\n*NEW BREATH PILATES — Üye Bilgileriniz*\n\n📦 Paket: ${pkgGoster(m.package,true)||'Tanımlanmamış'}\n✅ Kalan Ders: ${remaining}\n📅 Paket Bitiş: ${endDate}\n\nDaha fazla bilgi için bize ulaşabilirsiniz.`;
 }
-const encodedMsg = encodeURIComponent(msg);
+const encodedMsg = encodeURIComponent(tarihMetni(msg));
 const waPhone = phone.startsWith('0') ? '90'+phone.slice(1) : phone;
 window.open(`https://wa.me/${waPhone}?text=${encodedMsg}`, '_blank');
 }
@@ -6664,7 +6685,7 @@ let tel=String(m&&m.phone||'').replace(/\D/g,''); if(!tel){ toast('Üyenin telef
 if(tel.startsWith('0')) tel='90'+tel.slice(1); else if(tel.length===10) tel='90'+tel;
 const hitap = m ? trBasHarf(m.name)+(m.gender==='Erkek'?' Bey':m.gender==='Kadın'?' Hanım':'') : '';
 const metin=`Merhaba ${hitap} 🤍\n\n${p.package} paketinizin kalan ${tlBicim(odemeKalan(p))} tutarındaki ödemesini hatırlatmak isteriz. Uygun olduğunuzda bir sonraki dersinizde getirebilirsiniz.\n\nTeşekkür ederiz 🙏\n*New Breath Pilates*`;
-window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(metin),'_blank');
+window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(tarihMetni(metin)),'_blank');
 }
 function renderBakiyeKarti(){
 if(!currentUser||currentUser.role!=='owner') return '';
@@ -7338,10 +7359,10 @@ return;
 }
 // İşletme sahibi gelecekteki randevuyu tamamlandı yaparsa uyar
 if(isFuture && currentUser.role === 'owner') {
-if(!confirm('Bu randevunun tarihi henüz gelmedi ('+ev.date+'). Yine de tamamlandı yapmak istiyor musunuz?')) return;
+if(!confirm('Bu randevunun tarihi henüz gelmedi ('+gaTarih(ev.date)+'). Yine de tamamlandı yapmak istiyor musunuz?')) return;
 }
 const tr = S.trainers.find(t=>t.id===ev.trainerId);
-document.getElementById('yoklama-modal-title').textContent = `Ders Tamamlandı — ${ev.type} ${ev.startTime}${tr?' · '+tr.name:''}`;
+document.getElementById('yoklama-modal-title').textContent = 'Ders Onayı';
 renderYoklamaBody(ev);
 openModal('yoklama-modal');
 }
@@ -7349,29 +7370,31 @@ function renderYoklamaBody(ev) {
 const members = ev.members||[];
 const tr = S.trainers.find(t=>t.id===ev.trainerId);
 const c = tr?tc(tr.color):TC[1];
-document.getElementById('yoklama-modal-body').innerHTML = `
-<div style="background:${c.bg};border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:16px;border:1px solid ${c.light}">
-<div style="font-weight:600;font-size:13px;color:${c.text}">${ev.type}</div>
-<div style="font-size:11px;color:${c.text};opacity:0.8;margin-top:2px">${ev.date} · ${ev.startTime} · ${ev.duration||45} dk · ${tr?tr.name:'?'}</div>
-<div style="font-size:11px;color:${c.text};opacity:0.8">${members.length} kayıtlı üye</div>
-</div>
-${members.length ? `
-<div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.4px">Derse Katılanlar</div>
-${members.map(mid=>{
-const m=S.members.find(x=>x.id===mid);
-if(!m) return '';
-return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+const satir = (sol,sag) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)"><span style="font-size:13px;color:var(--text3)">${sol}</span><span style="font-size:13.5px;font-weight:600;text-align:right">${sag}</span></div>`;
+const uyeSatir = mid => {
+const m=S.members.find(x=>x.id===mid); if(!m) return '';
+const toplam=pkgSessions(m.package);
+const kacinci=(m.used||0)+1;
+let bilgi='';
+if(ev.bonus) bilgi='Paketten düşmez';
+else if(toplam && toplam!==999) bilgi = kacinci<=toplam ? `Bu ders: <b>${kacinci}. ders</b> / ${toplam}` : `<span style="color:#b91c1c">Paketinde ders kalmadı</span>`;
+else bilgi = pkgGoster(m.package)||'';
+return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
 <div class="avatar" style="background:${abg(m.name)};color:${atcl(m.name)}">${ini(m.name,m.surname)}</div>
-<div>
-<div style="font-weight:600;font-size:13px">${m.name} ${m.surname}</div>
-<div style="font-size:10px;color:var(--text3)">${pkgGoster(m.package)} · ${m.used||0} ders kullanıldı</div>
+<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">${m.name} ${m.surname}</div>
+<div style="font-size:12px;color:var(--text2);margin-top:1px">${bilgi}</div></div>
+</div>`;
+};
+document.getElementById('yoklama-modal-body').innerHTML = `
+<div style="border-left:4px solid ${c.border||c.dot};padding:2px 0 2px 12px;margin-bottom:12px">
+<div style="font-weight:700;font-size:15px">${ev.type}</div>
 </div>
-</div>`;
-}).join('')}
-` : '<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">Bu derse kayıtlı üye yok</div>'}
-<div style="margin-top:14px;padding:10px 14px;background:#fef3c7;border-radius:var(--radius-sm);font-size:12px;color:#92400e">
-<i class="ti ti-info-circle" style="vertical-align:-2px"></i> Bu işlem dersin tamamlandığını onaylar. Tamamlanan dersler yalnızca işletme sahibi tarafından silinebilir.
-</div>`;
+${satir('Tarih', gaTarih(ev.date))}
+${satir('Saat', (ev.startTime||'')+' · '+(ev.duration||45)+' dk')}
+${satir('Eğitmen', tr?tr.name:'—')}
+<div style="font-size:12px;font-weight:600;color:var(--text3);margin:16px 0 2px">Üye${members.length>1?'ler':''}</div>
+${members.length ? members.map(uyeSatir).join('') : '<div style="padding:12px 0;color:var(--text3);font-size:13px">Bu derse kayıtlı üye yok</div>'}
+<div style="margin-top:12px;font-size:11.5px;color:var(--text3)">Tamamlanan dersi sadece işletme sahibi silebilir.</div>`;
 }
 function saveAllAttendance(gecIptal) {
 const ev = S.events.find(x=>x.id===yoklamaEventId);
@@ -8865,7 +8888,7 @@ const msg = 'Merhaba '+adSoyad+' 🌿\n\n'+
 'Sizi bekliyoruz! 🤍';
 const phone = rez.telefon.replace(/\D/g,'');
 const waPhone = phone.startsWith('0') ? '90'+phone.slice(1) : phone;
-window.open('https://wa.me/'+waPhone+'?text='+encodeURIComponent(msg), '_blank');
+window.open('https://wa.me/'+waPhone+'?text='+encodeURIComponent(tarihMetni(msg)), '_blank');
 }
 }
 }).catch(function(e){ console.error(e); toast('İşlem başarısız: '+(e&&e.message?e.message:'bilinmeyen hata'),'error'); });
