@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.21-2</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.22-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -3513,18 +3513,19 @@ const memberNames=isDeneme&&ev.guestName?ev.guestName:(ev.members||[]).map(mid=>
 const height=Math.max(dur,45);
 const isCompleted=ev.completed===true;
 const isGecIptal=isCompleted&&ev.gecIptal===true;
+const isGelmedi=!isCompleted&&ev.gelmedi===true;
 const isTeyit=!isCompleted&&ev.teyitGerekli===true;
-const evBg=isGecIptal?'#ea580c':isCompleted?'#059669':isTeyit?'#ca8a04':ozelRenk?ozelRenk.bg:c.bg;
-const evBorder=isGecIptal?'#c2410c':isCompleted?'#047857':isTeyit?'#a16207':ozelRenk?ozelRenk.border:c.border;
-const evColor=isCompleted||isTeyit?'#ffffff':ozelRenk?ozelRenk.text:c.text;
-const ozelCizgi=(!isCompleted&&!isTeyit&&ozelRenk&&ozelRenk.cizgi)?`outline:1.5px dashed ${ozelRenk.border};outline-offset:-2px;`:'';
+const evBg=isGelmedi?'#e5e7eb':isGecIptal?'#ea580c':isCompleted?'#059669':isTeyit?'#ca8a04':ozelRenk?ozelRenk.bg:c.bg;
+const evBorder=isGelmedi?'#9ca3af':isGecIptal?'#c2410c':isCompleted?'#047857':isTeyit?'#a16207':ozelRenk?ozelRenk.border:c.border;
+const evColor=isGelmedi?'#6b7280':isCompleted||isTeyit?'#ffffff':ozelRenk?ozelRenk.text:c.text;
+const ozelCizgi=(!isCompleted&&!isTeyit&&!isGelmedi&&ozelRenk&&ozelRenk.cizgi)?`outline:1.5px dashed ${ozelRenk.border};outline-offset:-2px;`:'';
 const widthPct=total>1?(100/total-1):94;
 const leftPct=total>1?(col*(100/total)+0.5):3;
 const isOwnEvent = currentUser.role !== 'trainer' || ev.trainerId === currentUser.trainerId;
 return `<div class="cal-event" style="top:${start}px;height:${height}px;background:${evBg};border-left-color:${evBorder};color:${evColor};left:${leftPct}%;width:${widthPct}%;right:auto;padding:3px 5px;position:absolute;${!isOwnEvent?'opacity:0.75;':''}${ozelCizgi}cursor:pointer" onclick="openEditEvent(${ev.id},event)">
 <div style="display:flex;justify-content:space-between;align-items:flex-start;height:100%;overflow:hidden">
 <div style="flex:1;min-width:0;overflow:hidden">
-<div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${egitmeniSilinmisMi(ev)?'⚠️ Eğitmen yok · ':''}${ozelRenk?ozelRenk.ikon:''}${ev.type}${isGecIptal?' ⏰':isCompleted?' ✓':isTeyit?' ❓':''}</div>
+<div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${egitmeniSilinmisMi(ev)?'⚠️ Eğitmen yok · ':''}${ozelRenk?ozelRenk.ikon:''}<span style="${isGelmedi?'text-decoration:line-through':''}">${ev.type}</span>${isGelmedi?' ✗':isGecIptal?' ⏰':isCompleted?' ✓':isTeyit?' ❓':''}</div>
 <div style="font-size:10px;opacity:0.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ev.startTime}${tr?' · '+tr.name.split(' ')[0]:''}</div>
 <div style="font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${memberNames}</div>
 </div>
@@ -3633,18 +3634,19 @@ const memberNames=isDeneme&&ev.guestName?ev.guestName:(ev.members||[]).map(mid=>
 const height=Math.max(dur,45);
 const isCompleted=ev.completed===true;
 const isGecIptal=isCompleted&&ev.gecIptal===true;
+const isGelmedi=!isCompleted&&ev.gelmedi===true;
 const isTeyit=!isCompleted&&ev.teyitGerekli===true;
-const evBg=isGecIptal?'#ea580c':isCompleted?'#059669':isTeyit?'#ca8a04':ozelRenk?ozelRenk.bg:c.bg;
-const evBorder=isGecIptal?'#c2410c':isCompleted?'#047857':isTeyit?'#a16207':ozelRenk?ozelRenk.border:c.border;
-const evColor=isCompleted||isTeyit?'#ffffff':ozelRenk?ozelRenk.text:c.text;
-const ozelCizgi=(!isCompleted&&!isTeyit&&ozelRenk&&ozelRenk.cizgi)?`outline:1.5px dashed ${ozelRenk.border};outline-offset:-2px;`:'';
+const evBg=isGelmedi?'#e5e7eb':isGecIptal?'#ea580c':isCompleted?'#059669':isTeyit?'#ca8a04':ozelRenk?ozelRenk.bg:c.bg;
+const evBorder=isGelmedi?'#9ca3af':isGecIptal?'#c2410c':isCompleted?'#047857':isTeyit?'#a16207':ozelRenk?ozelRenk.border:c.border;
+const evColor=isGelmedi?'#6b7280':isCompleted||isTeyit?'#ffffff':ozelRenk?ozelRenk.text:c.text;
+const ozelCizgi=(!isCompleted&&!isTeyit&&!isGelmedi&&ozelRenk&&ozelRenk.cizgi)?`outline:1.5px dashed ${ozelRenk.border};outline-offset:-2px;`:'';
 const widthPct=total>1?(100/total-1):94;
 const leftPct=total>1?(col*(100/total)+0.5):3;
 const isOwnEvent = currentUser.role !== 'trainer' || ev.trainerId === currentUser.trainerId;
 return `<div class="cal-event" style="top:${start}px;height:${height}px;background:${evBg};border-left-color:${evBorder};color:${evColor};left:${leftPct}%;width:${widthPct}%;right:auto;padding:2px 3px;position:absolute;${!isOwnEvent?'opacity:0.75;':''}${ozelCizgi}cursor:pointer" onclick="openEditEvent(${ev.id},event)">
 <div style="display:flex;justify-content:space-between;align-items:flex-start;height:100%;overflow:hidden">
 <div style="flex:1;min-width:0;overflow:hidden">
-<div style="font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3">${egitmeniSilinmisMi(ev)?'⚠️ Eğitmen yok · ':''}${ozelRenk?ozelRenk.ikon:''}${ev.type}${isGecIptal?' ⏰':isCompleted?' ✓':isTeyit?' ❓':''}</div>
+<div style="font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3">${egitmeniSilinmisMi(ev)?'⚠️ Eğitmen yok · ':''}${ozelRenk?ozelRenk.ikon:''}<span style="${isGelmedi?'text-decoration:line-through':''}">${ev.type}</span>${isGelmedi?' ✗':isGecIptal?' ⏰':isCompleted?' ✓':isTeyit?' ❓':''}</div>
 <div style="font-size:8px;opacity:0.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3">${ev.startTime}</div>
 <div style="font-size:8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3">${memberNames}</div>
 </div>
@@ -7329,11 +7331,46 @@ list.style.display = isHidden ? 'block' : 'none';
 if(btn) btn.innerHTML = '<i class="ti ti-list" style="font-size:14px"></i> ' + (isHidden ? 'Detayı Gizle ▲' : 'Detayı Göster ▼');
 }
 let yoklamaEventId = null;
+// Tanışma / Demo: "Geldi / Gelmedi" (paket düşmez)
+function misafirGeldiPenceresi(ev){
+const isFuture = ev.date > localDate();
+const isaretli = ev.completed || ev.gelmedi;
+if(isFuture && currentUser.role==='trainer' && !isaretli) { toast('Tarihi henüz gelmemiş randevuyu işaretleyemezsiniz.','error'); return; }
+if(isaretli && currentUser.role!=='owner') { toast('İşareti yalnızca işletme sahibi kaldırabilir.','error'); return; }
+document.getElementById('misafir-geldi-overlay')?.remove();
+const tr = S.trainers.find(t=>t.id===ev.trainerId);
+const ad = ev.guestName ? String(ev.guestName).replace(/</g,'&lt;') : '';
+const o = document.createElement('div'); o.id='misafir-geldi-overlay';
+o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+o.onclick = e2 => { if(e2.target===o) o.remove(); };
+const btn = (renk,bg,kenar,yazi,fn) => `<button onclick="${fn}" style="display:block;width:100%;padding:13px;margin-bottom:8px;border:1px solid ${kenar};border-radius:10px;background:${bg};color:${renk};font-weight:700;font-size:14.5px;cursor:pointer">${yazi}</button>`;
+o.innerHTML = `<div style="background:white;border-radius:14px;padding:20px;max-width:340px;width:100%">
+<div style="font-weight:700;font-size:16px;margin-bottom:4px">${isaretli?(ev.completed?'✓ Geldi olarak işaretli':'✗ Gelmedi olarak işaretli'):'Randevuya geldi mi?'}</div>
+<div style="font-size:12.5px;color:var(--text3);margin-bottom:16px">${ev.type}${ad?' · '+ad:''}<br>${gaTarih(ev.date)} · ${ev.startTime||''}${tr?' · '+tr.name:''}</div>
+${isaretli
+ ? btn('#374151','#f3f4f6','#e5e7eb','↩ İşareti kaldır',`misafirGeldiKaydet(${ev.id},null)`)
+ : btn('white','#059669','#059669','✓ Geldi',`misafirGeldiKaydet(${ev.id},true)`) + btn('#991b1b','white','#fecaca','✗ Gelmedi',`misafirGeldiKaydet(${ev.id},false)`)}
+<button onclick="document.getElementById('misafir-geldi-overlay').remove()" style="display:block;width:100%;padding:11px;border:none;border-radius:10px;background:transparent;color:var(--text2);font-size:13.5px;cursor:pointer">Vazgeç</button>
+</div>`;
+document.body.appendChild(o);
+}
+function misafirGeldiKaydet(id, geldi){
+const ev = S.events.find(x=>x.id===id); if(!ev) return;
+document.getElementById('misafir-geldi-overlay')?.remove();
+if(geldi===true){ ev.completed=true; ev.gecIptal=false; delete ev.gelmedi; }
+else if(geldi===false){ ev.completed=false; ev.gecIptal=false; ev.gelmedi=true; }
+else { ev.completed=false; ev.gecIptal=false; delete ev.gelmedi; }
+save();
+if(currentPage==='calendar') { try { yenidenCizKonumuKoru(); } catch(e){ renderCalendar(); } }
+if(currentPage==='dashboard') renderDashboard();
+toast(geldi===true?'Geldi olarak işaretlendi ✓':geldi===false?'Gelmedi olarak işaretlendi':'İşaret kaldırıldı','success');
+}
 function openYoklamaModal(evId, e) {
 if(e) e.stopPropagation();
 const ev = S.events.find(x=>x.id===parseInt(evId));
 if(!ev) return;
 yoklamaEventId = parseInt(evId);
+if(misafirTuruMu(ev.type)) { misafirGeldiPenceresi(ev); return; }
 // Gelecekteki randevu kontrolü
 const today = localDate();
 const isFuture = ev.date > today;
@@ -7538,6 +7575,7 @@ function trUcretTipiGoster(){ const d=(document.querySelector('input[name="tr-uc
 // Ders başı ücrete sayılır mı? Ücretsiz Ders paketiyle yapılan dersler sayılmaz
 function dersBasiSayilirMi(ev){
 if(!ev || !ev.completed || ev.bonus) return false;
+if(ev.type==='Tanışma Randevusu' || ev.type==='Deneme / Tanışma') return false; // tanışma ders değildir
 const uyeler=ev.members||[]; if(!uyeler.length) return true; // demo/tanışma (misafir)
 return uyeler.some(mid=>{ const p=getPaymentForEventDate(mid, ev.date); return !(p && /^Ücretsiz Ders/.test(p.package||'')); });
 }
