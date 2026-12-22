@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.22-1</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.22-2</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -4188,9 +4188,11 @@ function openNewEventOnDay(dateStr, e) {
 if(e){e.stopPropagation();}
 openNewEvent(dateStr);
 }
-function openEditEvent(id, e) {
+function openEditEvent(id, e, zorlaDuzenle) {
 if(e){e.stopPropagation();}
 const ev=S.events.find(x=>x.id===id);if(!ev)return;
+// İşaretlenmiş tanışma/demo: form yerine sade bilgi kartı
+if(!zorlaDuzenle && misafirTuruMu(ev.type) && (ev.completed || ev.gelmedi)) { misafirBilgiKarti(ev); return; }
 const isOwnEvent = currentUser.role==='owner' || ev.trainerId===currentUser.trainerId;
 editingEventId = isOwnEvent ? parseInt(id) : null;
 tempEventMembers=[...(ev.members||[])];
@@ -7351,6 +7353,32 @@ ${isaretli
  ? btn('#374151','#f3f4f6','#e5e7eb','↩ İşareti kaldır',`misafirGeldiKaydet(${ev.id},null)`)
  : btn('white','#059669','#059669','✓ Geldi',`misafirGeldiKaydet(${ev.id},true)`) + btn('#991b1b','white','#fecaca','✗ Gelmedi',`misafirGeldiKaydet(${ev.id},false)`)}
 <button onclick="document.getElementById('misafir-geldi-overlay').remove()" style="display:block;width:100%;padding:11px;border:none;border-radius:10px;background:transparent;color:var(--text2);font-size:13.5px;cursor:pointer">Vazgeç</button>
+</div>`;
+document.body.appendChild(o);
+}
+function misafirBilgiKarti(ev){
+document.getElementById('misafir-geldi-overlay')?.remove();
+const tr = S.trainers.find(t=>t.id===ev.trainerId);
+const esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const geldi = !!ev.completed;
+const satir = (k,v) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e5e7eb"><span style="font-size:13px;color:#6b7280;flex-shrink:0">${k}</span><span style="font-size:13.5px;font-weight:600;text-align:right">${v}</span></div>`;
+const o = document.createElement('div'); o.id='misafir-geldi-overlay';
+o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+o.onclick = e2 => { if(e2.target===o) o.remove(); };
+const sahip = currentUser && currentUser.role==='owner';
+o.innerHTML = `<div style="background:white;border-radius:14px;padding:20px;max-width:360px;width:100%">
+<div style="display:inline-block;padding:4px 12px;border-radius:20px;font-size:12.5px;font-weight:700;margin-bottom:10px;background:${geldi?'#d1fae5':'#f3f4f6'};color:${geldi?'#065f46':'#6b7280'}">${geldi?'✓ Geldi':'✗ Gelmedi'}</div>
+<div style="font-weight:700;font-size:16px;margin-bottom:6px">${esc(ev.type)}</div>
+${satir('Kim', esc(ev.guestName)||'—')}
+${satir('Tarih', gaTarih(ev.date))}
+${satir('Saat', esc(ev.startTime))}
+${satir('Eğitmen', tr?esc(tr.name):'—')}
+${ev.note?`<div style="padding:10px 0;border-bottom:1px solid #e5e7eb"><div style="font-size:13px;color:#6b7280;margin-bottom:3px">Not</div><div style="font-size:13.5px;font-weight:600;white-space:pre-wrap;word-break:break-word">${esc(ev.note)}</div></div>`:''}
+<div style="display:flex;gap:8px;margin-top:16px">
+<button onclick="document.getElementById('misafir-geldi-overlay').remove()" style="flex:1;padding:12px;border:1px solid #e5e7eb;border-radius:10px;background:#f9fafb;font-weight:600;font-size:14px;cursor:pointer">Kapat</button>
+${sahip?`<button onclick="document.getElementById('misafir-geldi-overlay').remove();openEditEvent(${ev.id},null,true)" style="flex:1;padding:12px;border:1px solid #e5e7eb;border-radius:10px;background:white;font-weight:600;font-size:14px;cursor:pointer">✏️ Düzenle</button>`:''}
+</div>
+${sahip?`<button onclick="misafirGeldiKaydet(${ev.id},null)" style="display:block;width:100%;margin-top:8px;padding:10px;border:none;background:transparent;color:#6b7280;font-size:13px;cursor:pointer">↩ İşareti kaldır</button>`:''}
 </div>`;
 document.body.appendChild(o);
 }
