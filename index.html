@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.22-2</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.22-3</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -3252,12 +3252,13 @@ return `<div style="display:flex;align-items:center;justify-content:space-betwee
 ${(()=>{
 // Paketi bitenler — bitiş tarihine göre sırala (en yakın biten en üstte)
 const expired = S.members.filter(m=>m.status==='Süresi Doldu'||m.status==='Dersleri Bitti')
-.map(m=>({...m, _endDate: getEnd(m)}))
-.sort((a,b)=>{
-const da = a._endDate==='—'||a._endDate==='Sınırsız' ? '0000' : a._endDate;
-const db = b._endDate==='—'||b._endDate==='Sınırsız' ? '0000' : b._endDate;
-return db > da ? 1 : db < da ? -1 : 0;
-});
+.map(m=>{
+// Sıralama: paketin son dersinin yapıldığı tarih (en yeni en üstte); ders yoksa paket bitiş tarihi
+const e = getEnd(m);
+const son = S.events.filter(ev=>(ev.members||[]).includes(m.id)&&ev.completed&&m.start&&ev.date>=m.start).reduce((x,ev)=>ev.date>x?ev.date:x,'');
+return {...m, _endDate: e, _sirala: son || (e==='—'||e==='Sınırsız' ? '0000' : e)};
+})
+.sort((a,b)=> b._sirala > a._sirala ? 1 : b._sirala < a._sirala ? -1 : 0);
 // Yakında bitecekler (aktif, 15 gün içinde veya son 5 ders)
 const soon = S.members.filter(m=>{
 if(m.status!=='Aktif') return false;
