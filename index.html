@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.25-2</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.25-3</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -8435,7 +8435,7 @@ openModal('gider-modal');
 function yaklasanOdemelerKarti(){
 const bugun = localDate();
 const gun = d => Math.round((new Date(d+'T00:00:00') - new Date(bugun+'T00:00:00'))/86400000);
-const L = (S.giderler||[]).filter(g=>g && !g.odendi && g.date && gun(g.date) <= 3 && gun(g.date) >= -30) // 30 günden eski kayıtlar hatırlatılmaz
+const L = (S.giderler||[]).filter(g=>g && !g.odendi && g.date && gun(g.date) <= 3 && (gun(g.date) >= 0 || g.date.startsWith(bugun.slice(0,7)))) // gecikmiş olanlardan sadece bu ayın kayıtları
 .map(g=>({g, k:gun(g.date)})).sort((a,b)=>a.k-b.k);
 if(!L.length) return '';
 const esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
