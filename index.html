@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.27-1</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.27-2</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -8125,15 +8125,15 @@ return `<div class="card" style="margin-bottom:14px;padding:0;overflow:hidden">
 ${satir('💰','Toplam Ders Cirosu',T.ciro,'var(--green)')}
 ${satir('👤','− Eğitmen Primleri',T.hakedis,'#b91c1c')}
 ${satir('🧾','− İş Yeri Giderleri',T.isyeri,'#b91c1c')}
-${satir('','= İşletme Kârı',isletmeKar,isletmeKar>=0?'#065f46':'#b91c1c',true)}
+${satir('','= İşletme Kârı',isletmeKar,'var(--text)',true)}
 ${satir('🏠','− Ev Giderleri',T.ev,'#b91c1c')}
 ${satir('👤','− Kişisel Giderler',T.kisisel,'#b91c1c')}
-${satir('','= Yıl Sonu Kalan',kalan,kalan>=0?'#065f46':'#b91c1c',true)}
-<div style="padding:10px 16px 6px;font-size:11px;font-weight:700;color:var(--text3);border-top:1px solid var(--border)">AY AY · ${T.ders} ders</div>
+${satir('','= Yıl Sonu Kalan',kalan,'var(--text)',true)}
+<div style="padding:10px 16px 6px;font-size:11px;font-weight:700;color:var(--text3);border-top:1px solid var(--border)">AYLARA GÖRE · bu yıl ${T.ders.toLocaleString('tr-TR')} ders yapıldı</div>
 <div style="padding:0 16px 12px;overflow-x:auto">
 <table style="width:100%;border-collapse:collapse;font-size:12px">
 <tr style="color:var(--text3);text-align:right"><th style="text-align:left;padding:4px 0;font-weight:600">Ay</th><th style="padding:4px 6px;font-weight:600">Ciro</th><th style="padding:4px 6px;font-weight:600">Gider</th><th style="padding:4px 0;font-weight:600">Kalan</th></tr>
-${satirlar.slice().reverse().filter(({f})=>f.ciro||f.hakedis||f.isyeri||f.ev||f.kisisel).map(({ad,f})=>{ const g=f.hakedis+f.isyeri+f.ev+f.kisisel, k=f.ciro-g; return `<tr style="border-top:1px solid var(--border);text-align:right"><td style="text-align:left;padding:6px 0;font-weight:600">${ad}</td><td style="padding:6px">${kucuk(f.ciro,'var(--green)')}</td><td style="padding:6px">${kucuk(g,'#b91c1c')}</td><td style="padding:6px 0;font-weight:700">${kucuk(k,k>=0?'#065f46':'#b91c1c')}</td></tr>`; }).join('')}
+${satirlar.slice().reverse().filter(({f})=>f.ciro||f.hakedis||f.isyeri||f.ev||f.kisisel).map(({ad,f})=>{ const g=f.hakedis+f.isyeri+f.ev+f.kisisel, k=f.ciro-g; return `<tr style="border-top:1px solid var(--border);text-align:right"><td style="text-align:left;padding:6px 0;font-weight:600">${ad}</td><td style="padding:6px">${kucuk(f.ciro,'var(--green)')}</td><td style="padding:6px">${kucuk(g,'#b91c1c')}</td><td style="padding:6px 0;font-weight:700">${kucuk(k,'var(--text)')}</td></tr>`; }).join('')}
 </table>
 </div>
 </div>`;
