@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.25-3</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.27-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -8094,6 +8094,50 @@ ${window._sabitKaldirilanSayisi?`<button onclick="window._sabitPasifGoster=!wind
 <span style="font-weight:800;font-size:17px;color:#b91c1c">₺${Math.round(genel).toLocaleString('tr-TR')}</span>
 </div>`;
 }
+// Bir ayın finans rakamları (Aylık Finansal Özet ile aynı hesap)
+function aylikFinans(ay){
+const evs = S.events.filter(e=>e.date&&e.date.startsWith(ay)&&e.completed);
+const dersUcreti = (mid, ev) => { const m=S.members.find(x=>x.id===mid); if(!m) return 0; const p=(ev.bonus?null:getPaymentForEventDate(mid, ev.date)); if(!p) return 0; const l=getLessonsFromPayment(p)||1; if(!l||l>=999) return 0; if(!dersUcretiGecerliMi(p, ev.date)) return 0; return p.amount/l; };
+const ciro = evs.reduce((t,ev)=>t+(ev.members||[]).reduce((s2,mid)=>s2+dersUcreti(mid,ev),0),0);
+const hakedis = S.trainers.reduce((t,tr)=>{ const te=evs.filter(e=>e.trainerId===tr.id); if(dersBasiMi(tr)) return t+dersBasiToplam(tr,te); const pct=(tr.pct||0)/100; return t+te.reduce((s2,ev)=>s2+(ev.members||[]).reduce((s3,mid)=>s3+dersUcreti(mid,ev)*pct,0),0); },0);
+const yer = y => (S.sabitGiderler||[]).filter(g=>giderYeri(g)===y&&isSabitGiderAktifForAy(g, ay)).reduce((a,g)=>a+getSabitGiderTutar(g, ay),0) + (S.giderler||[]).filter(g=>g.date&&g.date.startsWith(ay)&&giderYeri(g)===y).reduce((a,g)=>a+(g.amount||0),0);
+return { ciro, hakedis, isyeri: yer('isyeri'), ev: yer('ev'), kisisel: yer('kisisel'), ders: evs.length };
+}
+function yillikOzetKarti(){
+const buYil = localDate().slice(0,4), buAy = localDate().slice(0,7);
+const yillar = [...new Set([buYil, ...S.events.map(e=>(e.date||'').slice(0,4)), ...(S.giderler||[]).map(g=>(g.date||'').slice(0,4))].filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+const yil = window._giderYil || buYil;
+const AYLAR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const aylar = AYLAR.map((ad,i)=>({ad, ay: yil+'-'+String(i+1).padStart(2,'0')})).filter(a=>a.ay<=buAy);
+const T = {ciro:0,hakedis:0,isyeri:0,ev:0,kisisel:0,ders:0};
+const satirlar = aylar.map(a=>{ const f=aylikFinans(a.ay); Object.keys(T).forEach(k=>T[k]+=f[k]); return {...a, f}; });
+const tl = v => (Math.round(v)<0?'−':'')+'₺'+Math.abs(Math.round(v)).toLocaleString('tr-TR');
+const deger = (v, renk, buyuk) => `<span class="gider-val" style="font-size:${buyuk?15:13.5}px;font-weight:${buyuk?800:600};color:${renk}">••••••</span><span class="gider-real" style="display:none">${tl(v)}</span>`;
+const satir = (ikon, ad, v, renk, kalin) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 16px;border-top:1px solid var(--border);${kalin?'background:#f0fdf4;':''}"><span style="font-size:13px;color:${kalin?'var(--text)':'var(--text2)'};font-weight:${kalin?700:400}">${ikon} ${ad}</span>${deger(v,renk,kalin)}</div>`;
+const isletmeKar = T.ciro - T.hakedis - T.isyeri;
+const kalan = isletmeKar - T.ev - T.kisisel;
+const kucuk = (v, renk) => `<span class="gider-val" style="color:${renk}">••••</span><span class="gider-real" style="display:none">${tl(v)}</span>`;
+return `<div class="card" style="margin-bottom:14px;padding:0;overflow:hidden">
+<div style="background:linear-gradient(135deg,#1e3a5f,#2d6a9f);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+<div style="font-size:13px;color:white;font-weight:700">📅 Yıllık Özet</div>
+<select onchange="window._giderYil=this.value;renderGiderler()" style="padding:4px 8px;border-radius:8px;border:none;font-size:12px;font-family:inherit;font-weight:600">${yillar.map(y=>`<option value="${y}" ${y===yil?'selected':''}>${y}</option>`).join('')}</select>
+</div>
+${satir('💰','Toplam Ders Cirosu',T.ciro,'var(--green)')}
+${satir('👤','− Eğitmen Primleri',T.hakedis,'#b91c1c')}
+${satir('🧾','− İş Yeri Giderleri',T.isyeri,'#b91c1c')}
+${satir('','= İşletme Kârı',isletmeKar,isletmeKar>=0?'#065f46':'#b91c1c',true)}
+${satir('🏠','− Ev Giderleri',T.ev,'#b91c1c')}
+${satir('👤','− Kişisel Giderler',T.kisisel,'#b91c1c')}
+${satir('','= Yıl Sonu Kalan',kalan,kalan>=0?'#065f46':'#b91c1c',true)}
+<div style="padding:10px 16px 6px;font-size:11px;font-weight:700;color:var(--text3);border-top:1px solid var(--border)">AY AY · ${T.ders} ders</div>
+<div style="padding:0 16px 12px;overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;font-size:12px">
+<tr style="color:var(--text3);text-align:right"><th style="text-align:left;padding:4px 0;font-weight:600">Ay</th><th style="padding:4px 6px;font-weight:600">Ciro</th><th style="padding:4px 6px;font-weight:600">Gider</th><th style="padding:4px 0;font-weight:600">Kalan</th></tr>
+${satirlar.slice().reverse().filter(({f})=>f.ciro||f.hakedis||f.isyeri||f.ev||f.kisisel).map(({ad,f})=>{ const g=f.hakedis+f.isyeri+f.ev+f.kisisel, k=f.ciro-g; return `<tr style="border-top:1px solid var(--border);text-align:right"><td style="text-align:left;padding:6px 0;font-weight:600">${ad}</td><td style="padding:6px">${kucuk(f.ciro,'var(--green)')}</td><td style="padding:6px">${kucuk(g,'#b91c1c')}</td><td style="padding:6px 0;font-weight:700">${kucuk(k,k>=0?'#065f46':'#b91c1c')}</td></tr>`; }).join('')}
+</table>
+</div>
+</div>`;
+}
 function renderGiderler() {
 if(!S.giderler) S.giderler = [];
 sabitGiderYerleriniAta();
@@ -8153,6 +8197,7 @@ filtered.forEach(g=>{ katOzet[g.category]=(katOzet[g.category]||0)+g.amount; });
 // Eğitmen hakedişini de kategoriye ekle
 if(Math.round(ayHakedis)>0) katOzet['Eğitmen Hakedişi'] = Math.round(ayHakedis);
 const ayDersCount = S.events.filter(e=>e.date&&e.date.startsWith(selAy||tm)&&e.completed).length;
+setTimeout(()=>{ const ac=document.getElementById('gider-cards'); if(ac && !document.getElementById('yillik-ozet') && currentUser && currentUser.role==='owner') { ac.insertAdjacentHTML('afterend','<div id="yillik-ozet">'+yillikOzetKarti()+'</div>'); const gizli=document.getElementById('gider-toggle-label')?.textContent!=='Tutarları Gizle'; if(!gizli) toggleGiderCards(), toggleGiderCards(); } },0);
 document.getElementById('page-content').innerHTML = `
 ${yaklasanOdemelerKarti()}
 <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
