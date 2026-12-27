@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.27-2</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.27-3</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -8119,9 +8119,11 @@ const kalan = isletmeKar - T.ev - T.kisisel;
 const kucuk = (v, renk) => `<span class="gider-val" style="color:${renk}">••••</span><span class="gider-real" style="display:none">${tl(v)}</span>`;
 return `<div class="card" style="margin-bottom:14px;padding:0;overflow:hidden">
 <div style="background:linear-gradient(135deg,#1e3a5f,#2d6a9f);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px">
-<div style="font-size:13px;color:white;font-weight:700">📅 Yıllık Özet</div>
-<select onchange="window._giderYil=this.value;renderGiderler()" style="padding:4px 8px;border-radius:8px;border:none;font-size:12px;font-family:inherit;font-weight:600">${yillar.map(y=>`<option value="${y}" ${y===yil?'selected':''}>${y}</option>`).join('')}</select>
+<div onclick="yillikAcKapa()" style="font-size:13px;color:white;font-weight:700;flex:1;cursor:pointer">📅 Yıllık Özet</div>
+<select onchange="window._giderYil=this.value;window._yillikAcik=true;renderGiderler()" style="padding:4px 8px;border-radius:8px;border:none;font-size:12px;font-family:inherit;font-weight:600">${yillar.map(y=>`<option value="${y}" ${y===yil?'selected':''}>${y}</option>`).join('')}</select>
+<button onclick="yillikAcKapa()" id="yillik-ac-btn" style="border:none;background:rgba(255,255,255,0.2);color:white;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">${window._yillikAcik?'Gizle ▲':'Görüntüle ▼'}</button>
 </div>
+<div id="yillik-govde" style="display:${window._yillikAcik?'block':'none'}">
 ${satir('💰','Toplam Ders Cirosu',T.ciro,'var(--green)')}
 ${satir('👤','− Eğitmen Primleri',T.hakedis,'#b91c1c')}
 ${satir('🧾','− İş Yeri Giderleri',T.isyeri,'#b91c1c')}
@@ -8129,14 +8131,21 @@ ${satir('','= İşletme Kârı',isletmeKar,'var(--text)',true)}
 ${satir('🏠','− Ev Giderleri',T.ev,'#b91c1c')}
 ${satir('👤','− Kişisel Giderler',T.kisisel,'#b91c1c')}
 ${satir('','= Yıl Sonu Kalan',kalan,'var(--text)',true)}
-<div style="padding:10px 16px 6px;font-size:11px;font-weight:700;color:var(--text3);border-top:1px solid var(--border)">AYLARA GÖRE · bu yıl ${T.ders.toLocaleString('tr-TR')} ders yapıldı</div>
+<div style="padding:10px 16px 6px;font-size:11px;font-weight:700;color:var(--text3);border-top:1px solid var(--border)">Bu yıl ${T.ders.toLocaleString('tr-TR')} ders yapıldı</div>
 <div style="padding:0 16px 12px;overflow-x:auto">
 <table style="width:100%;border-collapse:collapse;font-size:12px">
 <tr style="color:var(--text3);text-align:right"><th style="text-align:left;padding:4px 0;font-weight:600">Ay</th><th style="padding:4px 6px;font-weight:600">Ciro</th><th style="padding:4px 6px;font-weight:600">Gider</th><th style="padding:4px 0;font-weight:600">Kalan</th></tr>
 ${satirlar.slice().reverse().filter(({f})=>f.ciro||f.hakedis||f.isyeri||f.ev||f.kisisel).map(({ad,f})=>{ const g=f.hakedis+f.isyeri+f.ev+f.kisisel, k=f.ciro-g; return `<tr style="border-top:1px solid var(--border);text-align:right"><td style="text-align:left;padding:6px 0;font-weight:600">${ad}</td><td style="padding:6px">${kucuk(f.ciro,'var(--green)')}</td><td style="padding:6px">${kucuk(g,'#b91c1c')}</td><td style="padding:6px 0;font-weight:700">${kucuk(k,'var(--text)')}</td></tr>`; }).join('')}
 </table>
 </div>
+</div>
 </div>`;
+}
+function yillikAcKapa(){
+window._yillikAcik = !window._yillikAcik;
+const g=document.getElementById('yillik-govde'), b=document.getElementById('yillik-ac-btn');
+if(g) g.style.display = window._yillikAcik ? 'block' : 'none';
+if(b) b.textContent = window._yillikAcik ? 'Gizle ▲' : 'Görüntüle ▼';
 }
 function renderGiderler() {
 if(!S.giderler) S.giderler = [];
