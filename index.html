@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.27-3</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.30-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -2384,7 +2384,50 @@ html += '</div>';
 el.innerHTML = html;
 document.body.appendChild(el);
 }
-function showPaketBitiAlert(members) {
+function paketBitenUyarisi(){
+// Gün içinde süre dolmuş olabilir: durumları güncelle
+const g = updateMemberStatuses(S); if(g.changed) save();
+const bugun = localDate();
+let gorulen = {}; try { gorulen = JSON.parse(localStorage.getItem('nbp_biten_gorulen')||'null'); } catch(e){ gorulen = null; }
+const ilkKurulum = !gorulen; if(!gorulen) gorulen = {};
+const anahtar = m => m.id+'|'+(m.start||'')+'|'+m.status;
+const gunFarki = d => Math.round((new Date(bugun+'T00:00:00') - new Date(d+'T00:00:00'))/86400000);
+const sonDers = m => S.events.filter(e=>e.completed && (e.members||[]).includes(m.id)).reduce((x,e)=>e.date>x?e.date:x,'');
+const yeni = [];
+S.members.filter(m=>m.status==='Dersleri Bitti' || m.status==='Süresi Doldu').forEach(m=>{
+const k = anahtar(m); if(gorulen[k]) return;
+const tarih = m.status==='Süresi Doldu' ? getEnd(m) : sonDers(m);
+// İlk çalıştırmada sadece son 7 günde bitenler gösterilir, eskiler sessizce görüldü sayılır
+if(ilkKurulum && (!tarih || tarih==='—' || gunFarki(tarih) > 7)) { gorulen[k] = bugun; return; }
+yeni.push({m, tarih});
+});
+if(ilkKurulum || !yeni.length) { try { localStorage.setItem('nbp_biten_gorulen', JSON.stringify(gorulen)); } catch(e){} }
+if(!yeni.length || document.getElementById('paket-biti-alert')) return;
+window._bitenBekleyen = { gorulen, anahtarlar: yeni.map(x=>anahtar(x.m)) };
+setTimeout(()=>showPaketBitiAlert(yeni), 800);
+}
+function paketBitenGoruldu(){
+const b = window._bitenBekleyen; if(b){ b.anahtarlar.forEach(k=>b.gorulen[k]=localDate()); try { localStorage.setItem('nbp_biten_gorulen', JSON.stringify(b.gorulen)); } catch(e){} window._bitenBekleyen=null; }
+document.getElementById('paket-biti-alert')?.remove();
+}
+function showPaketBitiAlert(liste) {
+const old = document.getElementById('paket-biti-alert'); if(old) old.remove();
+const ders = liste.filter(x=>x.m.status==='Dersleri Bitti'), sure = liste.filter(x=>x.m.status==='Süresi Doldu');
+const satir = (x, renk) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(0,0,0,0.06);font-size:14px"><span style="font-weight:600;color:${renk}">${x.m.name} ${x.m.surname}</span><span style="font-size:12px;color:#6b7280;flex-shrink:0">${x.tarih&&x.tarih!=='—'?gaTarih(x.tarih):''}</span></div>`;
+const grup = (baslik, L, bg, renk) => L.length ? `<div style="font-size:12px;font-weight:700;color:${renk};margin:10px 0 4px">${baslik}</div><div style="background:${bg};border-radius:10px;padding:4px 12px">${L.map(x=>satir(x,renk)).join('')}</div>` : '';
+const el = document.createElement('div');
+el.id = 'paket-biti-alert';
+el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+el.innerHTML = `<div style="background:white;border-radius:16px;padding:22px;max-width:360px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
+<div style="font-weight:700;font-size:16px;text-align:center;margin-bottom:4px;color:#1a1a18">🎯 Paketi Biten Üyeler</div>
+${grup('✅ Dersleri tamamlandı', ders, '#f0fdf4', '#065f46')}
+${grup('⏳ Paket süresi doldu', sure, '#fff7ed', '#9a3412')}
+<div style="font-size:12px;color:#6b7280;text-align:center;margin:14px 0">Bu üyelere yeni paket için ödeme ekleyebilirsiniz.</div>
+<button onclick="paketBitenGoruldu()" style="width:100%;padding:12px;background:var(--green);color:white;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer">Tamam</button>
+</div>`;
+document.body.appendChild(el);
+}
+function eskiShowPaketBitiAlert(members) {
 const old = document.getElementById('paket-biti-alert');
 if(old) old.remove();
 const el = document.createElement('div');
@@ -2834,26 +2877,8 @@ wrapper.replaceWith(temp.firstElementChild);
 }
 }
 function renderDashboard() {
-// İşletme sahibine bugün paketi biten üyeler için uyarı (günde bir kez)
-if(currentUser && currentUser.role === 'owner') {
-const today = localDate();
-const lastAlertDay = localStorage.getItem('nbp_paket_alert_day');
-if(lastAlertDay !== today) {
-const bitenler = S.members.filter(m=>m.status==='Dersleri Bitti' || m.status==='Süresi Doldu');
-// Bugün biten üyeler — son tamamlanan dersin tarihi bugün olanlar
-const bugunBitenler = bitenler.filter(m=>{
-const sonDers = S.events.filter(e=>e.completed && (e.members||[]).includes(m.id)).sort((a,b)=>b.date>a.date?1:-1)[0];
-return sonDers && sonDers.date === today;
-});
-if(bugunBitenler.length > 0) {
-localStorage.setItem('nbp_alert_shown_'+today, '1');
-setTimeout(()=>{
-showPaketBitiAlert(bugunBitenler);
-}, 800);
-}
-localStorage.setItem('nbp_paket_alert_day', today);
-}
-}
+// İşletme sahibine: paketi biten (ders bitti / süresi doldu) ve henüz görmediği üyeler için uyarı
+if(currentUser && currentUser.role === 'owner') { try { paketBitenUyarisi(); } catch(e){ console.error(e); } }
 const activeM = S.members.filter(m=>m.status!=='Ara Verdi/Ayrıldı').length;
 const expiredM = S.members.filter(m=>m.status==='Süresi Doldu').length;
 const tm = localDate().slice(0,7);
