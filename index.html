@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.31-7</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.31-8</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -9447,7 +9447,24 @@ window.yyBasla=function(yil){
 const sur=document.getElementById('app-surum'); if(sur && !document.getElementById('yy-giris')){ const g=document.createElement('div'); g.id='yy-giris'; g.className='yy-giris'; g.textContent='🎄 Mutlu Yıllar '+yil+' ✨'; sur.parentNode.insertBefore(g,sur); }
 const selam=()=>{ const pc=document.getElementById('page-content'); if(!pc || typeof currentPage==='undefined') return; if(!['dashboard','trainer-portal'].includes(currentPage)) return; if(pc.querySelector('.yy-selam')) return; const d=document.createElement('div'); d.className='yy-selam'; d.innerHTML='<span style="font-size:26px">🎉</span><div><b>Mutlu yıllar!</b><small>'+yil+' hepimize sağlık, huzur ve bereket getirsin.</small></div>'+((typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='owner')?yyKarDugme():''); pc.prepend(d); };
 const pc=document.getElementById('page-content'); if(pc) new MutationObserver(()=>selam()).observe(pc,{childList:true});
-setInterval(()=>{ selam(); const sn=document.getElementById('sidebar-name'); if(sn && !sn.querySelector('.yy-ik')){ sn.insertAdjacentHTML('beforeend',' <span class="yy-ik" style="font-size:12px">❄️</span>'); } }, 1500);
+const kutlama=()=>{
+if(typeof currentUser==='undefined' || !currentUser || currentUser.role!=='trainer' || document.getElementById('yy-kutlama')) return;
+const k='nbp_yy_kutlama_'+yil+'_'+currentUser.trainerId; try{ if(localStorage.getItem(k)) return; }catch(e){ return; }
+const t=(typeof S!=='undefined'&&S.trainers||[]).find(x=>x.id===currentUser.trainerId); if(!t) return;
+const ilk=String(t.name||'').trim().split(/\s+/)[0].toLocaleLowerCase('tr-TR'); const ad=ilk.charAt(0).toLocaleUpperCase('tr-TR')+ilk.slice(1);
+const o=document.createElement('div'); o.id='yy-kutlama';
+o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10060;display:flex;align-items:center;justify-content:center;padding:20px';
+o.innerHTML='<div style="background:white;border-radius:18px;max-width:340px;width:100%;padding:26px 22px 20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);position:relative;overflow:hidden">'
++'<div style="position:absolute;top:0;left:0;right:0;height:4px;background:repeating-linear-gradient(90deg,#c0392b 0 18px,#d4a017 18px 36px,#1a6b57 36px 54px)"></div>'
++'<div style="font-size:44px;line-height:1;margin-bottom:10px">🎉</div>'
++'<div style="font-weight:800;font-size:19px;color:#103040;margin-bottom:10px">Mutlu Yıllar, '+ad+' Hoca!</div>'
++'<div style="font-size:14px;color:#374151;line-height:1.55">Bu yıl verdiğiniz emek ve özen için çok teşekkür ederiz. '+yil+'\'nin size sağlık, huzur ve mutluluk getirmesini dileriz. 🤍</div>'
++'<div style="font-size:12.5px;font-weight:700;color:#0f6b60;margin:14px 0 16px;letter-spacing:.5px">New Breath Pilates</div>'
++'<button id="yy-kutlama-btn" style="width:100%;padding:13px;border:none;border-radius:12px;background:#1a6b57;color:white;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">Teşekkürler 🎄</button></div>';
+document.body.appendChild(o);
+document.getElementById('yy-kutlama-btn').onclick=()=>{ try{ localStorage.setItem(k,'1'); }catch(e){} o.remove(); };
+};
+setInterval(()=>{ kutlama(); selam(); const sn=document.getElementById('sidebar-name'); if(sn && !sn.querySelector('.yy-ik')){ sn.insertAdjacentHTML('beforeend',' <span class="yy-ik" style="font-size:12px">❄️</span>'); } }, 1500);
 selam();
 };
 // ── YENİ YIL TEMASI ── Her yıl 1 Aralık – 10 Ocak arası kendiliğinden açılır, sonra kapanır.
