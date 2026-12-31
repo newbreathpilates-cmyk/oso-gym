@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.31-2</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.31-3</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -5763,7 +5763,7 @@ const d=fr.contentDocument; d.open(); d.write(html); d.close();
 // Ölçüm ve çizim aynı genişlikte olsun (telefonun ekran genişliği karışmasın)
 const _st=d.createElement('style'); _st.textContent='html,body{width:760px!important;max-width:none!important;min-width:760px!important}html{overflow:visible!important}'; d.head.appendChild(_st);
 await new Promise(r=>setTimeout(r,250));
-await Promise.all([...d.images].map(im=>im.complete?1:new Promise(r=>{ im.onload=im.onerror=r; })));
+await Promise.race([Promise.all([...d.images].map(im=>im.complete?1:new Promise(r=>{ im.onload=im.onerror=r; }))), new Promise(r=>setTimeout(r,4000))]);
 // Akıllı sayfa bölme: satır, madde, başlık, imza kutusu gibi parçalar ortadan kesilmez
 const body=d.body, govdeUst=body.getBoundingClientRect().top;
 const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4',compress:true});
@@ -5822,7 +5822,7 @@ async function pdfPaylas(file){
 try { await navigator.share({files:[file]}); /* başlık/metin verilmez: WhatsApp mesaj kutusu boş gelsin */ return true; }
 catch(e){
 if(e && e.name==='AbortError') return true; // kullanıcı paylaşımı kapattı
-if(e && e.name==='NotAllowedError'){ // hazırlık uzun sürdüyse iOS ikinci dokunuş ister
+if(e){ // hazırlık uzun sürdüyse iOS ikinci dokunuş ister (NotAllowedError vb.)
 document.getElementById('pdf-hazir-overlay')?.remove();
 const o=document.createElement('div'); o.id='pdf-hazir-overlay';
 o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:flex-end;justify-content:center';
@@ -5834,11 +5834,17 @@ return true;
 throw e;
 }
 }
+let _pdfHazirlaniyor=false;
 async function uyePdfIslem(html, dosyaAdi, channel){
+if(_pdfHazirlaniyor){ toast('PDF zaten hazırlanıyor, lütfen bekleyin...','success'); return; }
+_pdfHazirlaniyor=true;
 toast('📄 PDF hazırlanıyor...','success');
 let blob;
-try { blob=await htmlToPdfBlob(html); }
-catch(e){ console.error(e); toast('PDF oluşturulamadı: '+(e.message||e),'error'); return; }
+try {
+blob=await Promise.race([htmlToPdfBlob(html), new Promise((_,no)=>setTimeout(()=>no(new Error('PDF hazırlanması çok uzun sürdü, internet bağlantısını kontrol edip tekrar deneyin.')),30000))]);
+}
+catch(e){ console.error(e); _pdfHazirlaniyor=false; toast('PDF oluşturulamadı: '+(e.message||e),'error'); return; }
+_pdfHazirlaniyor=false;
 const file=new File([blob], dosyaAdi, {type:'application/pdf'});
 if(channel==='download'){ pdfIndir(file); toast('PDF indiriliyor...','success'); return; }
 if(channel==='email' && window._pdfKopyalananEposta) toast('📋 '+window._pdfKopyalananEposta+' kopyalandı — Mail\'de "Kime" kutusuna yapıştırın','success');
