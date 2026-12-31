@@ -665,5 +665,58 @@ successEl.innerHTML = `
   }
 };
 </script>
+<script>
+window.yyBasla=function(yil){ const h=document.querySelector('header.wrap'); if(h && !document.getElementById('yy-giris')){ const g=document.createElement('div'); g.id='yy-giris'; g.style.cssText='margin:6px auto 0;font-size:14px;font-weight:700;color:#b8860b;letter-spacing:.3px'; g.textContent='🎄 Mutlu Yıllar · Happy New Year '+yil+' ✨'; const br=h.querySelector('.brand'); (br||h).insertAdjacentElement('afterend',g); } };
+// ── YENİ YIL TEMASI ── Her yıl 1 Aralık – 10 Ocak arası kendiliğinden açılır, sonra kapanır.
+(function(){
+const n = new Date(), ay = n.getMonth()+1, gun = n.getDate();
+if(!(ay===12 || (ay===1 && gun<=10))) return;
+const yil = ay===12 ? n.getFullYear()+1 : n.getFullYear();
+window.YENI_YIL = yil;
+const st = document.createElement('style');
+st.textContent = `
+#yy-kar{position:fixed;inset:0;pointer-events:none;z-index:9000}
+.yy-selam{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0f3d33,#1a6b57);color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:14px;box-shadow:0 4px 14px rgba(15,61,51,.18);position:relative;overflow:hidden}
+.yy-selam b{font-size:14.5px} .yy-selam small{display:block;font-size:12px;opacity:.85;margin-top:2px}
+.yy-selam::after{content:'❄';position:absolute;right:-6px;top:-14px;font-size:64px;opacity:.08}
+.yy-kar-btn{margin-left:auto;flex-shrink:0;border:none;background:rgba(255,255,255,.16);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+.yy-giris{font-size:13px;font-weight:700;color:#b8860b;margin-top:6px;letter-spacing:.3px}
+.yy-serit{position:fixed;top:0;left:0;right:0;height:3px;z-index:9001;pointer-events:none;background:repeating-linear-gradient(90deg,#c0392b 0 18px,#d4a017 18px 36px,#1a6b57 36px 54px)}
+`;
+document.head.appendChild(st);
+function kar(){
+if(document.getElementById('yy-kar')) return;
+let kapali=false; try{ kapali = localStorage.getItem('nbp_kar_kapali')==='1'; }catch(e){}
+if(kapali) return;
+const c=document.createElement('canvas'); c.id='yy-kar'; document.body.appendChild(c);
+const x=c.getContext('2d'); let W,H; const dpr=Math.min(window.devicePixelRatio||1,2);
+const boy=()=>{ W=innerWidth; H=innerHeight; c.width=W*dpr; c.height=H*dpr; c.style.width=W+'px'; c.style.height=H+'px'; x.setTransform(dpr,0,0,dpr,0,0); };
+boy(); addEventListener('resize',boy);
+const L=Array.from({length:28},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.2,h:0.3+Math.random()*0.7,s:Math.random()*6.28}));
+let calis=true;
+document.addEventListener('visibilitychange',()=>{ calis=document.visibilityState==='visible'; if(calis) requestAnimationFrame(ciz); });
+function ciz(){
+if(!calis || !document.getElementById('yy-kar')) return;
+x.clearRect(0,0,W,H); x.fillStyle='rgba(170,200,220,0.75)';
+for(const k of L){ k.y+=k.h; k.s+=0.01; k.x+=Math.sin(k.s)*0.3; if(k.y>H+5){k.y=-5;k.x=Math.random()*W;} x.beginPath(); x.arc(k.x,k.y,k.r,0,6.283); x.fill(); }
+requestAnimationFrame(ciz);
+}
+requestAnimationFrame(ciz);
+}
+window.yyKarAcKapa=function(){
+const c=document.getElementById('yy-kar');
+if(c){ c.remove(); try{localStorage.setItem('nbp_kar_kapali','1');}catch(e){} }
+else { try{localStorage.removeItem('nbp_kar_kapali');}catch(e){} kar(); }
+document.querySelectorAll('.yy-kar-btn').forEach(b=>b.textContent=document.getElementById('yy-kar')?'❄️ Karı kapat':'❄️ Kar yağsın');
+};
+window.yyKarDugme=function(){ return `<button class="yy-kar-btn" onclick="yyKarAcKapa()">${document.getElementById('yy-kar')?'❄️ Karı kapat':'❄️ Kar yağsın'}</button>`; };
+function basla(){
+const s=document.createElement('div'); s.className='yy-serit'; document.body.appendChild(s);
+kar();
+if(typeof window.yyBasla==='function') window.yyBasla(yil);
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',basla); else basla();
+})();
+</script>
 </body>
 </html>
