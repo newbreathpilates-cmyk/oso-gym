@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.30-2</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.31-1</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -9359,9 +9359,29 @@ setTimeout(imzaDinlemeBaslat, 1500);
 <script>
 if('serviceWorker' in navigator) {
 window.addEventListener('load', function() {
-navigator.serviceWorker.register('/oso-gym/sw.js');
+navigator.serviceWorker.register('/oso-gym/sw.js').then(r=>{ try { r.update(); } catch(e){} }).catch(()=>{});
 });
 }
+// ── YENİ SÜRÜM KONTROLÜ ── Telefonda eski sürüm açık kalırsa "Yeni sürüm hazır" uyarısı çıkar
+(function(){
+const benim = (document.getElementById('app-surum')||{}).textContent || '';
+async function kontrol(){
+try {
+const r = await fetch(location.pathname.replace(/[^/]*$/,'')+'index.html?v='+Date.now(), {cache:'no-store'});
+if(!r.ok) return;
+const m = (await r.text()).match(/Sürüm (\d{4}\.\d{2}\.\d{2}-\d+)/);
+if(m && benim && !benim.includes(m[1]) && !document.getElementById('yeni-surum-bant')) {
+const b = document.createElement('div'); b.id='yeni-surum-bant';
+b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:99999;background:#103040;color:white;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,0.25);font-size:13.5px';
+b.innerHTML = '<span style="flex:1">🔄 Yeni sürüm hazır ('+m[1]+')</span><button onclick="location.reload()" style="border:none;background:#2aa898;color:white;font-weight:700;border-radius:8px;padding:8px 14px;font-size:13.5px;cursor:pointer">Yenile</button>';
+document.body.appendChild(b);
+}
+} catch(e){}
+}
+setTimeout(kontrol, 4000);
+setInterval(kontrol, 10*60*1000);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') kontrol(); });
+})();
 </script>
 </body>
 </html>
