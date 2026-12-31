@@ -447,7 +447,7 @@ document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches.lengt
 <div class="login-logo-icon" style="display:none"><i class="ti ti-leaf"></i></div>
 <h1>NEW BREATH PILATES</h1>
 <p>Yönetim ve Eğitmen Sistemi</p>
-<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.31-3</div>
+<div id="app-surum" style="font-size:10px;color:#9ca3af;margin-top:2px">Sürüm 2026.12.31-4</div>
 </div>
 <div class="role-tabs">
 <button class="role-tab active" onclick="setRole('owner')"><i class="ti ti-shield-check" style="font-size:13px;vertical-align:-1px"></i> İşletme Sahibi</button>
@@ -895,10 +895,11 @@ Yukarıdaki üyelik kurallarını okudum ve kabul ediyorum.
 <div style="margin-top:12px;padding:12px;background:white;border-radius:var(--radius-sm);border:1px solid var(--border)">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
 <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.4px">✍️ İmza <span style="font-weight:400;text-transform:none;letter-spacing:0">(opsiyonel)</span></span>
-<button type="button" onclick="clearSignature()" style="font-size:10px;color:#b91c1c;background:none;border:none;cursor:pointer;padding:2px 6px">Temizle</button>
+<button type="button" id="imza-sil-btn" onclick="if(confirm('İmza silinsin mi?')){clearSignature();imzaDugmeGuncelle();}" style="display:none;font-size:11px;color:#b91c1c;background:none;border:none;cursor:pointer;padding:2px 6px">Sil</button>
 </div>
-<canvas id="signature-canvas" width="400" height="200" style="width:100%;height:200px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);cursor:crosshair;touch-action:none;background:#fafafa"></canvas>
-<div style="font-size:10px;color:var(--text3);margin-top:5px">Parmağınız veya mouse ile imzanızı atın</div>
+<!-- Kutu kilitli: kaydırırken yanlışlıkla çizilmez. İmza büyük pencerede alınır. -->
+<canvas id="signature-canvas" width="400" height="200" style="width:100%;height:200px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:#fafafa;pointer-events:none;touch-action:auto"></canvas>
+<button type="button" id="imza-al-btn" onclick="imzaPenceresiAc()" style="display:block;width:100%;margin-top:8px;padding:11px;border:1.5px solid var(--green);border-radius:var(--radius-sm);background:white;color:var(--green);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">✍️ İmza Al</button>
 </div>
 <div class="mobile-only-footer" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px">
 <button class="btn" onclick="closeModal('member-modal')">İptal</button>
@@ -5021,11 +5022,13 @@ signatureCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
 // Eski (küçük) imzalar orantısı bozulmadan ortalanarak gösterilir
 const _cw=signatureCanvas.width, _ch=signatureCanvas.height, _o=Math.min(_cw/img.width, _ch/img.height);
 signatureCtx.drawImage(img, (_cw-img.width*_o)/2, (_ch-img.height*_o)/2, img.width*_o, img.height*_o);
+imzaDugmeGuncelle();
 };
 img.src = imzaSrc(m);
 }
 }
 }
+imzaDugmeGuncelle();
 }, 150);
 }
 function setKanGrubu(val) {
@@ -5649,6 +5652,46 @@ signatureCanvas.addEventListener('mouseleave', () => signatureDrawing=false);
 signatureCanvas.addEventListener('touchstart', e => { e.preventDefault(); signatureDrawing=true; _imzaDegisti=true; const p=getPos(e); signatureCtx.beginPath(); signatureCtx.moveTo(p.x,p.y); }, {passive:false});
 signatureCanvas.addEventListener('touchmove', e => { e.preventDefault(); if(!signatureDrawing) return; const p=getPos(e); signatureCtx.lineTo(p.x,p.y); signatureCtx.stroke(); }, {passive:false});
 signatureCanvas.addEventListener('touchend', () => signatureDrawing=false);
+}
+// ── İMZA PENCERESİ ── İmza büyük, ayrı bir pencerede atılır; formdaki kutuya dokunarak çizilemez
+function _tuvalBosMu(c){ if(!c) return true; const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; for(let i=3;i<d.length;i+=4) if(d[i]) return false; return true; }
+function imzaDugmeGuncelle(){
+const bos=_tuvalBosMu(document.getElementById('signature-canvas'));
+const b=document.getElementById('imza-al-btn'), sil=document.getElementById('imza-sil-btn');
+if(b) b.textContent = bos ? '✍️ İmza Al' : '✍️ İmzayı Değiştir';
+if(sil) sil.style.display = bos ? 'none' : '';
+}
+function imzaPenceresiAc(){
+document.getElementById('imza-penceresi')?.remove();
+const o=document.createElement('div'); o.id='imza-penceresi';
+o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:10050;display:flex;align-items:center;justify-content:center;padding:12px';
+o.innerHTML=`<div style="background:white;border-radius:16px;width:100%;max-width:720px;padding:16px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-weight:700;font-size:16px">✍️ İmza</div><button type="button" id="imza-p-temizle" style="border:none;background:none;color:#b91c1c;font-size:13px;font-weight:600;cursor:pointer">Temizle</button></div>
+<canvas id="imza-p-tuval" style="display:block;width:100%;height:min(55vh,320px);border:1.5px dashed #9ca3af;border-radius:12px;background:#fafafa;touch-action:none;cursor:crosshair"></canvas>
+<div style="font-size:11.5px;color:#6b7280;margin:6px 0 12px;text-align:center">Parmağınızla kutunun içine imzanızı atın</div>
+<div style="display:flex;gap:8px"><button type="button" id="imza-p-vazgec" style="flex:1;padding:12px;border:1px solid #e5e7eb;border-radius:10px;background:#f9fafb;font-weight:600;font-size:14px;cursor:pointer">Vazgeç</button><button type="button" id="imza-p-kaydet" style="flex:2;padding:12px;border:none;border-radius:10px;background:var(--green);color:white;font-weight:700;font-size:14px;cursor:pointer">✓ Kaydet</button></div>
+</div>`;
+document.body.appendChild(o);
+const c=document.getElementById('imza-p-tuval');
+const r0=c.getBoundingClientRect(); c.width=Math.round(r0.width); c.height=Math.round(r0.height);
+const x=c.getContext('2d'); x.strokeStyle='#1a1a18'; x.lineWidth=2.5; x.lineCap='round'; x.lineJoin='round';
+let ciz=false;
+const pos=e=>{ const r=c.getBoundingClientRect(); const t=e.touches?e.touches[0]:e; return {x:(t.clientX-r.left)*c.width/r.width, y:(t.clientY-r.top)*c.height/r.height}; };
+const bas=e=>{ e.preventDefault(); ciz=true; const p=pos(e); x.beginPath(); x.moveTo(p.x,p.y); };
+const hareket=e=>{ if(!ciz) return; e.preventDefault(); const p=pos(e); x.lineTo(p.x,p.y); x.stroke(); };
+const bit=()=>{ ciz=false; };
+c.addEventListener('touchstart',bas,{passive:false}); c.addEventListener('touchmove',hareket,{passive:false}); c.addEventListener('touchend',bit);
+c.addEventListener('mousedown',bas); c.addEventListener('mousemove',hareket); window.addEventListener('mouseup',bit,{once:true});
+document.getElementById('imza-p-temizle').onclick=()=>x.clearRect(0,0,c.width,c.height);
+document.getElementById('imza-p-vazgec').onclick=()=>o.remove();
+document.getElementById('imza-p-kaydet').onclick=()=>{
+if(_tuvalBosMu(c)){ toast('Lütfen önce imza atın.','error'); return; }
+const f=document.getElementById('signature-canvas'); if(!f){ o.remove(); return; }
+const fx=f.getContext('2d'); fx.clearRect(0,0,f.width,f.height);
+const o2=Math.min(f.width/c.width, f.height/c.height);
+const w=c.width*o2, h=c.height*o2; fx.drawImage(c,(f.width-w)/2,(f.height-h)/2,w,h);
+_imzaDegisti=true; imzaDugmeGuncelle(); o.remove();
+};
 }
 function clearSignature() {
 _imzaDegisti = true;
